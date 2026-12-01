@@ -23,11 +23,11 @@ import java.util.stream.Collectors;
  * Le nom de la catégorie est unique (contrainte unique en base de données).
  * 
  * @RestController : Convertit automatiquement les retours en JSON.
- * @RequestMapping : Base path /api/categories pour tous les endpoints.
+ * @RequestMapping : Base path /offres/categories pour tous les endpoints.
  * @Tag : Documentation Swagger pour les catégories.
  */
 @RestController
-@RequestMapping("/api/categories")
+@RequestMapping("/offres/categories")
 @Tag(name = "Categories", description = "Gestion des catégories")
 public class CategorieController {
 

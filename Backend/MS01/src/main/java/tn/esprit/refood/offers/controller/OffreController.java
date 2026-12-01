@@ -27,11 +27,11 @@ import java.util.stream.Collectors;
  * @RestController : Indique que cette classe est un contrôleur Spring MVC où chaque méthode
  *                  retourne un objet domaine au lieu d'une vue. Les réponses sont automatiquement
  *                  converties en JSON.
- * @RequestMapping : Définit le chemin de base pour tous les endpoints de ce contrôleur (/api/offres).
+ * @RequestMapping : Définit le chemin de base pour tous les endpoints de ce contrôleur (/offres).
  * @Tag : Annotation Swagger pour regrouper les endpoints dans la documentation UI.
  */
 @RestController
-@RequestMapping("/api/offres")
+@RequestMapping("/offres")
 @Tag(name = "Offres", description = "Gestion des offres REFOOD")
 public class OffreController {
 

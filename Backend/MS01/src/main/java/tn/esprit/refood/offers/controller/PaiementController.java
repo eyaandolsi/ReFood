@@ -23,11 +23,11 @@ import java.util.stream.Collectors;
  * et un mode de paiement (CARTE_BANCAIRE, CHEQUE, ESPECES).
  * 
  * @RestController : Convertit automatiquement les retours en JSON.
- * @RequestMapping : Base path /api/paiements pour tous les endpoints.
+ * @RequestMapping : Base path /paiements pour tous les endpoints.
  * @Tag : Documentation Swagger pour les paiements.
  */
 @RestController
-@RequestMapping("/api/paiements")
+@RequestMapping("/paiements")
 @Tag(name = "Paiements", description = "Gestion des paiements")
 public class PaiementController {
 

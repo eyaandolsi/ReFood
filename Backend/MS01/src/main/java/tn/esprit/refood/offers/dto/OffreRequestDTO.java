@@ -26,7 +26,7 @@ public class OffreRequestDTO {
     @PositiveOrZero(message = "La quantité ne peut pas être négative")
     private Integer quantite;
 
-    private String typeOffre; // DON_SOLIDAIRE, VENTE_REDUITE, OFFRE_GRATUITE ou OFFRE_PAYANTE
+    private String typeOffre; // OFFRE_PAYANTE ou OFFRE_GRATUITE
 
     private String statutOffre; // DISPONIBLE, RESERVEE, EXPIREE, ANNULEE
 

@@ -63,6 +63,22 @@ public class OffreServiceImpl implements OffreService {
             throw new BadRequestException("L'offre ne peut pas être null");
         }
 
+        // Validation: le titre et la description sont obligatoires
+        if (offre.getTitre() == null || offre.getTitre().isBlank()) {
+            throw new BadRequestException("Le titre est obligatoire");
+        }
+        if (offre.getDescription() == null || offre.getDescription().isBlank()) {
+            throw new BadRequestException("La description est obligatoire");
+        }
+
+        // Valeurs par defaut si absentes (colonnes non-nullables)
+        if (offre.getStatutOffre() == null) {
+            offre.setStatutOffre(StatutOffre.DISPONIBLE);
+        }
+        if (offre.getTypeOffre() == null) {
+            offre.setTypeOffre(tn.esprit.refood.offers.entity.TypeOffre.OFFRE_PAYANTE);
+        }
+
         // Validation: la quantité doit être positive
         if (offre.getQuantite() == null || offre.getQuantite() < 0) {
             throw new BadRequestException(
@@ -136,13 +152,25 @@ public class OffreServiceImpl implements OffreService {
             );
         }
 
-        // Mise à jour des champs
-        offreExistante.setTitre(nouvelleOffre.getTitre());
-        offreExistante.setDescription(nouvelleOffre.getDescription());
-        offreExistante.setTypeOffre(nouvelleOffre.getTypeOffre());
-        offreExistante.setQuantite(nouvelleOffre.getQuantite());
-        offreExistante.setDateExpiration(nouvelleOffre.getDateExpiration());
-        offreExistante.setStatutOffre(nouvelleOffre.getStatutOffre());
+        // Mise à jour des champs (les champs non renseignes conservent leur valeur)
+        if (nouvelleOffre.getTitre() != null) {
+            offreExistante.setTitre(nouvelleOffre.getTitre());
+        }
+        if (nouvelleOffre.getDescription() != null) {
+            offreExistante.setDescription(nouvelleOffre.getDescription());
+        }
+        if (nouvelleOffre.getTypeOffre() != null) {
+            offreExistante.setTypeOffre(nouvelleOffre.getTypeOffre());
+        }
+        if (nouvelleOffre.getQuantite() != null) {
+            offreExistante.setQuantite(nouvelleOffre.getQuantite());
+        }
+        if (nouvelleOffre.getDateExpiration() != null) {
+            offreExistante.setDateExpiration(nouvelleOffre.getDateExpiration());
+        }
+        if (nouvelleOffre.getStatutOffre() != null) {
+            offreExistante.setStatutOffre(nouvelleOffre.getStatutOffre());
+        }
 
         // Sauvegarde des modifications
         return offreRepository.save(offreExistante);

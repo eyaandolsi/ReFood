@@ -22,11 +22,11 @@ import java.util.stream.Collectors;
  * Une commande est liée à une offre et peut avoir plusieurs paiements.
  * 
  * @RestController : Convertit automatiquement les retours en JSON.
- * @RequestMapping : Base path /api/commandes pour tous les endpoints.
+ * @RequestMapping : Base path /commandes pour tous les endpoints.
  * @Tag : Documentation Swagger pour les commandes.
  */
 @RestController
-@RequestMapping("/api/commandes")
+@RequestMapping("/commandes")
 @Tag(name = "Commandes", description = "Gestion des commandes")
 public class CommandeController {
 
