@@ -31,17 +31,12 @@ public class OffreServiceImpl implements OffreService {
 
     // Repository pour l'accès aux données (couche DAO)
     private final OffreRepository offreRepository;
+    private final tn.esprit.refood.offers.service.OfferEventPublisher offerEventPublisher;
 
-    /**
-     * Injection par constructeur.
-     * 
-     * L'injection par constructeur est préférée car:
-     * - Elle permet de déclarer le repository comme 'final' (immutabilité)
-     * - Elle garantit que le repository est toujours présent (pas de null)
-     * - Elle facilite les tests unitaires (on peut facilement mocker le repository)
-     */
-    public OffreServiceImpl(OffreRepository offreRepository) {
+    public OffreServiceImpl(OffreRepository offreRepository,
+                            tn.esprit.refood.offers.service.OfferEventPublisher offerEventPublisher) {
         this.offreRepository = offreRepository;
+        this.offerEventPublisher = offerEventPublisher;
     }
 
     /**
@@ -87,7 +82,12 @@ public class OffreServiceImpl implements OffreService {
         }
 
         // Sauvegarde en base de données (la transaction est gérée par @Transactional)
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+
+        // Publier l'événement pour MS06 (Food Intelligence)
+        offerEventPublisher.publishOfferPublished(saved);
+
+        return saved;
     }
 
     /**
@@ -144,6 +144,7 @@ public class OffreServiceImpl implements OffreService {
 
         // Récupérer l'offre existante (lance une exception si elle n'existe pas)
         Offre offreExistante = getOffreById(id);
+        StatutOffre ancienStatut = offreExistante.getStatutOffre();
 
         // Validation des données
         if (nouvelleOffre == null) {
@@ -173,7 +174,11 @@ public class OffreServiceImpl implements OffreService {
         }
 
         // Sauvegarde des modifications
-        return offreRepository.save(offreExistante);
+        Offre saved = offreRepository.save(offreExistante);
+        if (saved.getStatutOffre() != ancienStatut) {
+            offerEventPublisher.publishOfferStatusChanged(saved, ancienStatut);
+        }
+        return saved;
     }
 
     /**
@@ -189,6 +194,7 @@ public class OffreServiceImpl implements OffreService {
     public Offre publier(Long id) {
 
         Offre offre = getOffreById(id);
+        StatutOffre ancien = offre.getStatutOffre();
 
         // Règle métier: on ne peut pas republier une offre annulée
         if (offre.getStatutOffre() == StatutOffre.ANNULEE) {
@@ -200,7 +206,9 @@ public class OffreServiceImpl implements OffreService {
         // Changement de statut
         offre.setStatutOffre(StatutOffre.DISPONIBLE);
 
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+        offerEventPublisher.publishOfferStatusChanged(saved, ancien);
+        return saved;
     }
 
     /**
@@ -219,6 +227,7 @@ public class OffreServiceImpl implements OffreService {
     public Offre reserver(Long id, Integer quantite) {
 
         Offre offre = getOffreById(id);
+        StatutOffre ancien = offre.getStatutOffre();
 
         // Validation: la quantité doit être positive
         if (quantite == null || quantite <= 0) {
@@ -245,7 +254,9 @@ public class OffreServiceImpl implements OffreService {
         offre.setQuantite(offre.getQuantite() - quantite);
         offre.setStatutOffre(StatutOffre.RESERVEE);
 
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+        offerEventPublisher.publishOfferStatusChanged(saved, ancien);
+        return saved;
     }
 
     /**
@@ -263,6 +274,7 @@ public class OffreServiceImpl implements OffreService {
     public Offre liberer(Long id, Integer quantite) {
 
         Offre offre = getOffreById(id);
+        StatutOffre ancien = offre.getStatutOffre();
 
         // Validation: la quantité doit être positive
         if (quantite == null || quantite <= 0) {
@@ -275,7 +287,9 @@ public class OffreServiceImpl implements OffreService {
         offre.setQuantite(offre.getQuantite() + quantite);
         offre.setStatutOffre(StatutOffre.DISPONIBLE);
 
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+        offerEventPublisher.publishOfferStatusChanged(saved, ancien);
+        return saved;
     }
 
     /**
@@ -288,10 +302,13 @@ public class OffreServiceImpl implements OffreService {
     public Offre desactiver(Long id) {
 
         Offre offre = getOffreById(id);
+        StatutOffre ancien = offre.getStatutOffre();
 
         offre.setStatutOffre(StatutOffre.ANNULEE);
 
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+        offerEventPublisher.publishOfferStatusChanged(saved, ancien);
+        return saved;
     }
 
     /**
@@ -304,10 +321,13 @@ public class OffreServiceImpl implements OffreService {
     public Offre cloturer(Long id) {
 
         Offre offre = getOffreById(id);
+        StatutOffre ancien = offre.getStatutOffre();
 
         offre.setStatutOffre(StatutOffre.EXPIREE);
 
-        return offreRepository.save(offre);
+        Offre saved = offreRepository.save(offre);
+        offerEventPublisher.publishOfferStatusChanged(saved, ancien);
+        return saved;
     }
 
     /**

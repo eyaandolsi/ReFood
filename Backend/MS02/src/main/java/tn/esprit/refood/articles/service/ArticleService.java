@@ -26,6 +26,7 @@ public class ArticleService {
     private final CategorieRepository categorieRepository;
     private final CommentaireRepository commentaireRepository;
     private final ArticleLikeRepository likeRepository;
+    private final ArticleEventPublisher eventPublisher;
 
     public ArticleResponse create(ArticleRequest request) {
         Article a = new Article();
@@ -58,7 +59,9 @@ public class ArticleService {
             throw new ConflictException("Seul un brouillon peut être publié (statut actuel : " + a.getStatut() + ")");
         }
         a.setStatut(StatutArticle.PUBLIE);
-        return toResponse(articleRepository.save(a));
+        Article saved = articleRepository.save(a);
+        eventPublisher.publishArticlePublished(saved);
+        return toResponse(saved);
     }
 
     /** PUBLIE -> ARCHIVE. */
@@ -68,7 +71,9 @@ public class ArticleService {
             throw new ConflictException("Seul un article publié peut être archivé (statut actuel : " + a.getStatut() + ")");
         }
         a.setStatut(StatutArticle.ARCHIVE);
-        return toResponse(articleRepository.save(a));
+        Article saved = articleRepository.save(a);
+        eventPublisher.publishArticleArchived(saved);
+        return toResponse(saved);
     }
 
     public void delete(Long id) {

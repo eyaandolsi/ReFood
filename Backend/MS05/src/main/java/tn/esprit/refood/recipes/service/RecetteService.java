@@ -23,13 +23,16 @@ public class RecetteService {
     private final RecetteRepository recetteRepository;
     private final IngredientRepository ingredientRepository;
     private final ProduitGardeMangerRepository produitRepository;
+    private final RecetteEventPublisher eventPublisher;
 
     public RecetteService(RecetteRepository recetteRepository,
                           IngredientRepository ingredientRepository,
-                          ProduitGardeMangerRepository produitRepository) {
+                          ProduitGardeMangerRepository produitRepository,
+                          RecetteEventPublisher eventPublisher) {
         this.recetteRepository = recetteRepository;
         this.ingredientRepository = ingredientRepository;
         this.produitRepository = produitRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +58,9 @@ public class RecetteService {
     public Recette creer(Recette recette) {
         recette.setId(null);
         resoudreIngredients(recette);
-        return recetteRepository.save(recette);
+        Recette saved = recetteRepository.save(recette);
+        eventPublisher.publishRecipeCreated(saved);
+        return saved;
     }
 
     public Recette modifier(Long id, Recette donnees) {

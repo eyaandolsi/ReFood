@@ -114,6 +114,32 @@ public class OffreController {
     }
 
     /**
+     * Réserver une quantité d'une offre (appelé par MS04 lors de l'acceptation d'un don).
+     */
+    @PostMapping("/{id}/reserve")
+    @Operation(summary = "Réserver une quantité d'offre")
+    public ResponseEntity<OffreResponseDTO> reserverOffre(
+            @PathVariable Long id,
+            @RequestParam Integer quantite) {
+
+        Offre offre = offreService.reserver(id, quantite);
+        return ResponseEntity.ok(offreMapper.toResponseDTO(offre));
+    }
+
+    /**
+     * Libérer une quantité réservée d'une offre.
+     */
+    @PostMapping("/{id}/release")
+    @Operation(summary = "Libérer une quantité réservée")
+    public ResponseEntity<OffreResponseDTO> libererOffre(
+            @PathVariable Long id,
+            @RequestParam Integer quantite) {
+
+        Offre offre = offreService.liberer(id, quantite);
+        return ResponseEntity.ok(offreMapper.toResponseDTO(offre));
+    }
+
+    /**
      * Supprimer une offre.
      * 
      * @DeleteMapping : Mappe les requêtes HTTP DELETE pour la suppression.
