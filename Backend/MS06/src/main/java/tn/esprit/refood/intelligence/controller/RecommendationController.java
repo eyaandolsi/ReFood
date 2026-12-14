@@ -4,8 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.refood.intelligence.dto.RecipeOfferDTO;
 import tn.esprit.refood.intelligence.entity.AssociationRecommendation;
 import tn.esprit.refood.intelligence.service.RecommendationService;
+import tn.esprit.refood.intelligence.service.RecipeOfferService;
 
 import java.util.List;
 
@@ -19,9 +21,12 @@ import java.util.List;
 public class RecommendationController {
 
     private final RecommendationService recommendationService;
+    private final RecipeOfferService recipeOfferService;
 
-    public RecommendationController(RecommendationService recommendationService) {
+    public RecommendationController(RecommendationService recommendationService,
+                                    RecipeOfferService recipeOfferService) {
         this.recommendationService = recommendationService;
+        this.recipeOfferService = recipeOfferService;
     }
 
     /**
@@ -67,5 +72,18 @@ public class RecommendationController {
     public ResponseEntity<List<AssociationRecommendation>> getAllRecommendations() {
         List<AssociationRecommendation> recommendations = recommendationService.getAllRecommendations();
         return ResponseEntity.ok(recommendations);
+    }
+
+    /**
+     * GET /recommendations/recipe-offers?typeOffre=OFFRE_PAYANTE&limit=10
+     * Recommande les offres de recettes (recettes MS05 mises en vente comme
+     * offres MS01), croise recipe.sold + offer.published depuis MongoDB.
+     */
+    @GetMapping("/recipe-offers")
+    @Operation(summary = "Offres de recettes recommandées")
+    public ResponseEntity<List<RecipeOfferDTO>> getRecipeOffers(
+            @RequestParam(required = false) String typeOffre,
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(recipeOfferService.getRecipeOffers(typeOffre, limit));
     }
 }

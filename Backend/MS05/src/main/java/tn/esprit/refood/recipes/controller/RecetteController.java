@@ -1,5 +1,7 @@
 package tn.esprit.refood.recipes.controller;
 
+import tn.esprit.refood.recipes.client.OffreInfo;
+import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.model.Difficulte;
 import tn.esprit.refood.recipes.model.Recette;
 import tn.esprit.refood.recipes.service.RecetteService;
@@ -59,5 +61,16 @@ public class RecetteController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
+    }
+
+    /**
+     * POST /recettes/{id}/sell
+     * Met la recette en vente : cree une offre dans MS01 (synchrone).
+     * Body: {"typeOffre":"OFFRE_PAYANTE","quantite":10,"dateExpiration":"2026-12-31","categorieId":1}
+     */
+    @PostMapping("/{id}/sell")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OffreInfo vendre(@PathVariable Long id, @Valid @RequestBody SellRequest request) {
+        return service.vendre(id, request);
     }
 }

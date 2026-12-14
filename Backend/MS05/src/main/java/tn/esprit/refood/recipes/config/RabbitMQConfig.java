@@ -27,4 +27,9 @@ public class RabbitMQConfig {
     public Queue recipeCreatedQueue() {
         return new Queue("recipe.created", true);
     }
+
+    @Bean
+    public Queue recipeSoldQueue() {
+        return new Queue("recipe.sold", true);
+    }
 }

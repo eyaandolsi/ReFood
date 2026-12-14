@@ -90,4 +90,14 @@ public class EventListener {
     public void handleArticleArchived(Map<String, Object> payload) {
         historyService.recordEvent("MS02-ARTICLES", "article.archived", payload);
     }
+
+    /**
+     * Consomme les événements recipe.sold de MS05 (recette mise en vente).
+     * Contient recetteId + offreId : permet à MS06 de corréler recette et offre
+     * pour les recommandations ML (offres de recettes dans le catalogue).
+     */
+    @RabbitListener(queues = "recipe.sold")
+    public void handleRecipeSold(Map<String, Object> payload) {
+        historyService.recordEvent("MS05-RECIPES", "recipe.sold", payload);
+    }
 }

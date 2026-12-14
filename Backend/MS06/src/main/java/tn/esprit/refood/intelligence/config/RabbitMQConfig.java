@@ -80,4 +80,12 @@ public class RabbitMQConfig {
     public Queue articleArchivedQueue() {
         return new Queue("article.archived", true);
     }
+
+    /**
+     * Queue pour les recettes mises en vente (lien recette ↔ offre MS01).
+     */
+    @Bean
+    public Queue recipeSoldQueue() {
+        return new Queue("recipe.sold", true);
+    }
 }

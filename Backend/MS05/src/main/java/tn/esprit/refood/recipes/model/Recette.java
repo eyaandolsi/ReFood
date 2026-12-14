@@ -43,6 +43,9 @@ public class Recette {
 
     private String urlImage;
 
+    /** ID de l'offre créée dans MS01 quand la recette est mise en vente. */
+    private Long offreId;
+
     // Recette 1 --- 1..* IngredientRecette  ("contient")
     @Valid
     @NotEmpty
@@ -90,6 +93,9 @@ public class Recette {
 
     public String getUrlImage() { return urlImage; }
     public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
+
+    public Long getOffreId() { return offreId; }
+    public void setOffreId(Long offreId) { this.offreId = offreId; }
 
     public List<IngredientRecette> getIngredients() { return ingredients; }
     public void setIngredients(List<IngredientRecette> ingredients) {
