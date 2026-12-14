@@ -27,11 +27,11 @@ import java.util.stream.Collectors;
  * @RestController : Indique que cette classe est un contrôleur Spring MVC où chaque méthode
  *                  retourne un objet domaine au lieu d'une vue. Les réponses sont automatiquement
  *                  converties en JSON.
- * @RequestMapping : Définit le chemin de base pour tous les endpoints de ce contrôleur (/api/offres).
+ * @RequestMapping : Définit le chemin de base pour tous les endpoints de ce contrôleur (/offres).
  * @Tag : Annotation Swagger pour regrouper les endpoints dans la documentation UI.
  */
 @RestController
-@RequestMapping("/api/offres")
+@RequestMapping("/offres")
 @Tag(name = "Offres", description = "Gestion des offres REFOOD")
 public class OffreController {
 
@@ -111,6 +111,32 @@ public class OffreController {
         OffreResponseDTO responseDTO = offreMapper.toResponseDTO(updatedOffre);
 
         return ResponseEntity.ok(responseDTO);
+    }
+
+    /**
+     * Réserver une quantité d'une offre (appelé par MS04 lors de l'acceptation d'un don).
+     */
+    @PostMapping("/{id}/reserve")
+    @Operation(summary = "Réserver une quantité d'offre")
+    public ResponseEntity<OffreResponseDTO> reserverOffre(
+            @PathVariable Long id,
+            @RequestParam Integer quantite) {
+
+        Offre offre = offreService.reserver(id, quantite);
+        return ResponseEntity.ok(offreMapper.toResponseDTO(offre));
+    }
+
+    /**
+     * Libérer une quantité réservée d'une offre.
+     */
+    @PostMapping("/{id}/release")
+    @Operation(summary = "Libérer une quantité réservée")
+    public ResponseEntity<OffreResponseDTO> libererOffre(
+            @PathVariable Long id,
+            @RequestParam Integer quantite) {
+
+        Offre offre = offreService.liberer(id, quantite);
+        return ResponseEntity.ok(offreMapper.toResponseDTO(offre));
     }
 
     /**

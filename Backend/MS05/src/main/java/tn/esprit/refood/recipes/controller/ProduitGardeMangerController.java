@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/garde-manger")
+@RequestMapping("/garde-manger")
 @CrossOrigin
 public class ProduitGardeMangerController {
 
@@ -19,13 +19,13 @@ public class ProduitGardeMangerController {
         this.service = service;
     }
 
-    /** GET /api/garde-manger?utilisateurId=u1 */
+    /** GET /garde-manger?utilisateurId=u1 */
     @GetMapping
     public List<ProduitGardeManger> lister(@RequestParam String utilisateurId) {
         return service.listerParUtilisateur(utilisateurId);
     }
 
-    /** GET /api/garde-manger/proches-peremption?utilisateurId=u1 */
+    /** GET /garde-manger/proches-peremption?utilisateurId=u1 */
     @GetMapping("/proches-peremption")
     public List<ProduitGardeManger> prochesPeremption(@RequestParam String utilisateurId) {
         return service.listerProchesPeremption(utilisateurId);

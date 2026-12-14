@@ -1,5 +1,7 @@
 package tn.esprit.refood.donations.service;
 
+import tn.esprit.refood.donations.client.OfferClient;
+import tn.esprit.refood.donations.client.OffreInfo;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.entity.*;
 import tn.esprit.refood.donations.exception.ConflictException;
@@ -22,6 +24,8 @@ public class DonService {
 
     private final DonRepository repository;
     private final AssociationService associationService;
+    private final DonEventPublisher eventPublisher;
+    private final OfferClient offerClient;
 
     /** Demander un don (règle : seule une association vérifiée peut demander). */
     public DonResponse create(DonRequest req) {
@@ -32,7 +36,8 @@ public class DonService {
         if (repository.existsByOffreIdAndAssociationIdAndStatutIn(req.offreId(), asso.getId(), STATUTS_ACTIFS)) {
             throw new ConflictException("Une demande est déjà en cours pour cette offre");
         }
-        // TODO semaine 6 : consulter l'offre et réserver la quantité auprès de MS1 (OpenFeign)
+        // Communication synchrone : vérifier l'offre auprès de MS01
+        verifierOffreDisponible(req.offreId(), req.quantite());
         Don don = new Don();
         don.setOffreId(req.offreId());
         don.setAssociation(asso);
@@ -40,7 +45,9 @@ public class DonService {
         don.setStatut(StatutDon.DEMANDE);
         don.setDateDemande(LocalDateTime.now());
         tracer(don, null);
-        return DonResponse.from(repository.save(don));
+        Don saved = repository.save(don);
+        eventPublisher.publishDonationReceived(saved);
+        return DonResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -67,6 +74,13 @@ public class DonService {
         StatutDon ancien = don.getStatut();
         don.accepter();
         tracer(don, ancien);
+        // Communication synchrone : réserver la quantité auprès de MS01
+        try {
+            offerClient.reserve(don.getOffreId(), don.getQuantite());
+        } catch (Exception e) {
+            throw new ConflictException("Impossible de réserver l'offre auprès du service MS01");
+        }
+        eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
     }
 
@@ -75,6 +89,7 @@ public class DonService {
         StatutDon ancien = don.getStatut();
         don.refuser(motif);
         tracer(don, ancien);
+        eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
     }
 
@@ -83,6 +98,7 @@ public class DonService {
         StatutDon ancien = don.getStatut();
         don.marquerRecu();
         tracer(don, ancien);
+        eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
     }
 
@@ -91,6 +107,15 @@ public class DonService {
         StatutDon ancien = don.getStatut();
         don.annuler();
         tracer(don, ancien);
+        // Si le don était accepté/planifié, la quantité était réservée : on la libère auprès de MS01
+        if (ancien == StatutDon.ACCEPTE || ancien == StatutDon.PLANIFIE) {
+            try {
+                offerClient.release(don.getOffreId(), don.getQuantite());
+            } catch (Exception e) {
+                throw new ConflictException("Impossible de libérer l'offre auprès du service MS01");
+            }
+        }
+        eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
     }
 
@@ -105,6 +130,7 @@ public class DonService {
         don.setCreneau(CreneauRetrait.builder()
                 .don(don).dateDebut(req.dateDebut()).dateFin(req.dateFin()).build());
         tracer(don, ancien);
+        eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
     }
 
@@ -119,6 +145,22 @@ public class DonService {
 
     public void delete(Long id) {
         repository.delete(getEntity(id));
+    }
+
+    /**
+     * Vérifie auprès de MS01 que l'offre existe, est disponible et a le stock suffisant.
+     */
+    private void verifierOffreDisponible(Long offreId, int quantite) {
+        OffreInfo offre;
+        try {
+            offre = offerClient.getOffre(offreId);
+        } catch (Exception e) {
+            throw new ConflictException("Impossible de consulter l'offre auprès du service MS01");
+        }
+        if (!"DISPONIBLE".equals(offre.statutOffre())
+                || offre.quantite() == null || offre.quantite() < quantite) {
+            throw new ConflictException("L'offre n'est pas disponible en quantité suffisante");
+        }
     }
 
     private void tracer(Don don, StatutDon ancien) {

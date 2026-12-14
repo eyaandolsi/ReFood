@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/favoris")
+@RequestMapping("/favoris")
 @CrossOrigin
 @Validated
 public class FavoriController {
@@ -22,13 +22,13 @@ public class FavoriController {
         this.service = service;
     }
 
-    /** GET /api/favoris?utilisateurId=u1 */
+    /** GET /favoris?utilisateurId=u1 */
     @GetMapping
     public List<Favori> lister(@RequestParam String utilisateurId) {
         return service.listerParUtilisateur(utilisateurId);
     }
 
-    /** POST /api/favoris?utilisateurId=u1&recetteId=3&note=5 */
+    /** POST /favoris?utilisateurId=u1&recetteId=3&note=5 */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Favori ajouter(@RequestParam String utilisateurId,
@@ -37,13 +37,13 @@ public class FavoriController {
         return service.ajouter(utilisateurId, recetteId, note);
     }
 
-    /** PATCH /api/favoris/{id}/note?note=4 */
+    /** PATCH /favoris/{id}/note?note=4 */
     @PatchMapping("/{id}/note")
     public Favori noter(@PathVariable Long id, @RequestParam @Min(1) @Max(5) Integer note) {
         return service.noter(id, note);
     }
 
-    /** DELETE /api/favoris?utilisateurId=u1&recetteId=3 */
+    /** DELETE /favoris?utilisateurId=u1&recetteId=3 */
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void retirer(@RequestParam String utilisateurId, @RequestParam Long recetteId) {

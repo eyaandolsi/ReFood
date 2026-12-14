@@ -1,5 +1,10 @@
 package tn.esprit.refood.recipes.service;
 
+import feign.FeignException;
+import tn.esprit.refood.recipes.client.OffreInfo;
+import tn.esprit.refood.recipes.client.OffreRequest;
+import tn.esprit.refood.recipes.client.OfferClient;
+import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.exception.ResourceNotFoundException;
 import tn.esprit.refood.recipes.model.Difficulte;
 import tn.esprit.refood.recipes.model.IngredientRecette;
@@ -23,13 +28,19 @@ public class RecetteService {
     private final RecetteRepository recetteRepository;
     private final IngredientRepository ingredientRepository;
     private final ProduitGardeMangerRepository produitRepository;
+    private final RecetteEventPublisher eventPublisher;
+    private final OfferClient offerClient;
 
     public RecetteService(RecetteRepository recetteRepository,
                           IngredientRepository ingredientRepository,
-                          ProduitGardeMangerRepository produitRepository) {
+                          ProduitGardeMangerRepository produitRepository,
+                          RecetteEventPublisher eventPublisher,
+                          OfferClient offerClient) {
         this.recetteRepository = recetteRepository;
         this.ingredientRepository = ingredientRepository;
         this.produitRepository = produitRepository;
+        this.eventPublisher = eventPublisher;
+        this.offerClient = offerClient;
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +66,9 @@ public class RecetteService {
     public Recette creer(Recette recette) {
         recette.setId(null);
         resoudreIngredients(recette);
-        return recetteRepository.save(recette);
+        Recette saved = recetteRepository.save(recette);
+        eventPublisher.publishRecipeCreated(saved);
+        return saved;
     }
 
     public Recette modifier(Long id, Recette donnees) {
@@ -72,6 +85,41 @@ public class RecetteService {
 
     public void supprimer(Long id) {
         recetteRepository.delete(trouver(id));
+    }
+
+    /**
+     * Met la recette en vente : appelle MS01 (synchrone via Feign) pour créer
+     * l'offre correspondante, puis memorise l'offreId sur la recette.
+     * Si MS01 est indisponible ou refuse, la vente echoue et rien n'est sauvegarde.
+     */
+    public OffreInfo vendre(Long id, SellRequest request) {
+        if (!"OFFRE_PAYANTE".equals(request.typeOffre()) && !"OFFRE_GRATUITE".equals(request.typeOffre())) {
+            throw new IllegalArgumentException("typeOffre doit etre OFFRE_PAYANTE ou OFFRE_GRATUITE");
+        }
+        Recette recette = trouver(id);
+        if (recette.getOffreId() != null) {
+            throw new IllegalStateException("Cette recette est deja en vente (offre " + recette.getOffreId() + ")");
+        }
+
+        OffreRequest offreRequest = new OffreRequest(
+                recette.getTitre(),
+                "Recette : " + recette.getInstructions(),
+                request.dateExpiration(),
+                request.quantite(),
+                request.typeOffre(),
+                request.categorieId());
+
+        OffreInfo offre;
+        try {
+            offre = offerClient.createOffre(offreRequest);
+        } catch (FeignException e) {
+            throw new IllegalStateException("Impossible de creer l'offre dans MS01 : " + e.getMessage(), e);
+        }
+
+        recette.setOffreId(offre.getId());
+        recetteRepository.save(recette);
+        eventPublisher.publishRecipeSold(recette, offre.getId(), request.typeOffre(), request.quantite());
+        return offre;
     }
 
     /**

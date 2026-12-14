@@ -20,17 +20,22 @@ import java.util.List;
 public class EvenementService {
     private final EvenementRepository repository;
     private final InscriptionRepository inscriptionRepository;
+    private final EvenementEventPublisher eventPublisher;
 
     public EvenementService(EvenementRepository repository,
-                            InscriptionRepository inscriptionRepository) {
+                            InscriptionRepository inscriptionRepository,
+                            EvenementEventPublisher eventPublisher) {
         this.repository = repository;
         this.inscriptionRepository = inscriptionRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public Evenement create(Evenement evenement) {
         validate(evenement);
         evenement.setStatut(StatutEvenement.BROUILLON);
-        return repository.save(evenement);
+        Evenement saved = repository.save(evenement);
+        eventPublisher.publishEventCreated(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -68,20 +73,29 @@ public class EvenementService {
 
     public Evenement publier(Long id) {
         Evenement evenement = findById(id);
+        String ancien = evenement.getStatut() != null ? evenement.getStatut().name() : null;
         evenement.publier();
-        return repository.save(evenement);
+        Evenement saved = repository.save(evenement);
+        eventPublisher.publishEventStatusChanged(saved, ancien);
+        return saved;
     }
 
     public Evenement annuler(Long id) {
         Evenement evenement = findById(id);
+        String ancien = evenement.getStatut() != null ? evenement.getStatut().name() : null;
         evenement.annuler();
-        return repository.save(evenement);
+        Evenement saved = repository.save(evenement);
+        eventPublisher.publishEventStatusChanged(saved, ancien);
+        return saved;
     }
 
     public Evenement cloturer(Long id) {
         Evenement evenement = findById(id);
+        String ancien = evenement.getStatut() != null ? evenement.getStatut().name() : null;
         evenement.cloturer();
-        return repository.save(evenement);
+        Evenement saved = repository.save(evenement);
+        eventPublisher.publishEventStatusChanged(saved, ancien);
+        return saved;
     }
 
     public Inscription inscrire(Long evenementId, String participantId) {

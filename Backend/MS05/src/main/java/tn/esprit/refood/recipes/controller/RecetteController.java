@@ -1,5 +1,7 @@
 package tn.esprit.refood.recipes.controller;
 
+import tn.esprit.refood.recipes.client.OffreInfo;
+import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.model.Difficulte;
 import tn.esprit.refood.recipes.model.Recette;
 import tn.esprit.refood.recipes.service.RecetteService;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/recettes")
+@RequestMapping("/recettes")
 @CrossOrigin
 public class RecetteController {
 
@@ -20,7 +22,7 @@ public class RecetteController {
         this.service = service;
     }
 
-    /** GET /api/recettes?titre=...&difficulte=FACILE&tempsMax=30 */
+    /** GET /recettes?titre=...&difficulte=FACILE&tempsMax=30 */
     @GetMapping
     public List<Recette> lister(@RequestParam(required = false) String titre,
                                 @RequestParam(required = false) Difficulte difficulte,
@@ -34,7 +36,7 @@ public class RecetteController {
     }
 
     /**
-     * GET /api/recettes/recommandations?utilisateurId=u1&antiGaspi=true
+     * GET /recettes/recommandations?utilisateurId=u1&antiGaspi=true
      * Recettes triees par score de correspondance avec le garde-manger.
      * antiGaspi=true : ne considere que les produits proches de la peremption.
      */
@@ -59,5 +61,16 @@ public class RecetteController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
+    }
+
+    /**
+     * POST /recettes/{id}/sell
+     * Met la recette en vente : cree une offre dans MS01 (synchrone).
+     * Body: {"typeOffre":"OFFRE_PAYANTE","quantite":10,"dateExpiration":"2026-12-31","categorieId":1}
+     */
+    @PostMapping("/{id}/sell")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OffreInfo vendre(@PathVariable Long id, @Valid @RequestBody SellRequest request) {
+        return service.vendre(id, request);
     }
 }
