@@ -2,12 +2,52 @@ package tn.esprit.refood.gateway;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication
+@EnableDiscoveryClient
 public class ApiGatewayApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(ApiGatewayApplication.class, args);
     }
 
+    @Bean
+    public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
+        return builder.routes()
+                // MS01 - Offers & Stocks
+                .route("ms01-offers", r -> r
+                        .path("/api/offres/**", "/api/commandes/**", "/api/paiements/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms01-offers"))
+                // MS02 - Articles & Blog
+                .route("ms02-articles", r -> r
+                        .path("/api/articles/**", "/api/comments/**", "/api/categories/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms02-articles"))
+                // MS03 - Events
+                .route("ms03-events", r -> r
+                        .path("/api/events/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms03-events"))
+                // MS04 - Donations & Associations
+                .route("ms04-donations", r -> r
+                        .path("/api/donations/**", "/api/needs/**", "/api/associations/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms04-donations"))
+                // MS05 - Recipes
+                .route("ms05-recipes", r -> r
+                        .path("/api/recettes/**", "/api/ingredients/**", "/api/garde-manger/**", "/api/favoris/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms05-recipes"))
+                // MS06 - Food Intelligence
+                .route("ms06-intelligence", r -> r
+                        .path("/api/predictions/**", "/api/recommendations/**", "/api/analysis/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri("lb://ms06-intelligence"))
+                .build();
+    }
 }
