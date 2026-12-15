@@ -12,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/favoris")
-@CrossOrigin
+
 @Validated
 public class FavoriController {
 

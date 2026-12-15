@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/garde-manger")
-@CrossOrigin
+
 public class ProduitGardeMangerController {
 
     private final ProduitGardeMangerService service;

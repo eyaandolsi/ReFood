@@ -7,7 +7,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * Configuration web pour CORS.
  */
+/**
+ * Configuration web. Le CORS est géré uniquement par l'API Gateway.
+ */
 @Configuration
+/*
 public class WebConfig implements WebMvcConfigurer {
 
     @Override
@@ -18,4 +22,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .maxAge(3600);
     }
+}*/
+public class WebConfig implements WebMvcConfigurer {
 }

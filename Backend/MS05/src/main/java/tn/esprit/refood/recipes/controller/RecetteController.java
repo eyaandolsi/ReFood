@@ -13,7 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/recettes")
-@CrossOrigin
+
 public class RecetteController {
 
     private final RecetteService service;
