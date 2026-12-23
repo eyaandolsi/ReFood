@@ -24,7 +24,7 @@ export const eventsApi = {
   list: () => client.get('/events'),
   create: (d) => client.post('/events', d),
   action: (id, name) => client.patch(`/events/${id}/${name}`), // publish, cancel, close
-  register: (id, participantId) => client.post(`/events/${id}/inscriptions`, { participantId }),
+  register: (id, participantId) => client.post(`/events/${id}/registrations`, null, { params: { participantId } }),
 }
 // MS02 – Articles / blog
 export const articlesApi = {
