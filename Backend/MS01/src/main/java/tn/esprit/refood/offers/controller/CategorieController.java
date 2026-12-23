@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.refood.offers.dto.CategorieRequestDTO;
 import tn.esprit.refood.offers.dto.CategorieResponseDTO;
@@ -47,6 +48,7 @@ public class CategorieController {
      */
     @PostMapping
     @Operation(summary = "Créer une catégorie")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CategorieResponseDTO> createCategorie(@Valid @RequestBody CategorieRequestDTO categorieRequestDTO) {
         Categorie categorie = categorieMapper.toEntity(categorieRequestDTO);
         Categorie createdCategorie = categorieService.createCategorie(categorie);
@@ -83,6 +85,7 @@ public class CategorieController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "Mettre à jour une catégorie")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CategorieResponseDTO> updateCategorie(@PathVariable Long id, @Valid @RequestBody CategorieRequestDTO categorieRequestDTO) {
         Categorie categorie = categorieMapper.toEntity(categorieRequestDTO);
         Categorie updatedCategorie = categorieService.updateCategorie(id, categorie);
@@ -95,6 +98,7 @@ public class CategorieController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une catégorie")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteCategorie(@PathVariable Long id) {
         categorieService.deleteCategorie(id);
         return ResponseEntity.noContent().build();

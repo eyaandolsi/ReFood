@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.refood.offers.dto.CommandeRequestDTO;
 import tn.esprit.refood.offers.dto.CommandeResponseDTO;
@@ -69,6 +70,7 @@ public class CommandeController {
      */
     @GetMapping
     @Operation(summary = "Récupérer toutes les commandes")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<List<CommandeResponseDTO>> getAllCommandes() {
         List<Commande> commandes = commandeService.getAllCommandes();
         List<CommandeResponseDTO> responseDTOs = commandes.stream()
@@ -82,6 +84,7 @@ public class CommandeController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "Mettre à jour une commande")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CommandeResponseDTO> updateCommande(@PathVariable Long id, @Valid @RequestBody CommandeRequestDTO commandeRequestDTO) {
         Commande commande = commandeMapper.toEntity(commandeRequestDTO);
         Commande updatedCommande = commandeService.updateCommande(id, commande);
@@ -94,6 +97,7 @@ public class CommandeController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une commande")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteCommande(@PathVariable Long id) {
         commandeService.deleteCommande(id);
         return ResponseEntity.noContent().build();

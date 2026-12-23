@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.refood.offers.dto.PaiementRequestDTO;
 import tn.esprit.refood.offers.dto.PaiementResponseDTO;
@@ -70,6 +71,7 @@ public class PaiementController {
      */
     @GetMapping
     @Operation(summary = "Récupérer tous les paiements")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<List<PaiementResponseDTO>> getAllPaiements() {
         List<Paiement> paiements = paiementService.getAllPaiements();
         List<PaiementResponseDTO> responseDTOs = paiements.stream()
@@ -83,6 +85,7 @@ public class PaiementController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "Mettre à jour un paiement")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PaiementResponseDTO> updatePaiement(@PathVariable Long id, @Valid @RequestBody PaiementRequestDTO paiementRequestDTO) {
         Paiement paiement = paiementMapper.toEntity(paiementRequestDTO);
         Paiement updatedPaiement = paiementService.updatePaiement(id, paiement);
@@ -95,6 +98,7 @@ public class PaiementController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un paiement")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deletePaiement(@PathVariable Long id) {
         paiementService.deletePaiement(id);
         return ResponseEntity.noContent().build();

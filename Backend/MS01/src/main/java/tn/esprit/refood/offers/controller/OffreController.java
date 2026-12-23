@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import tn.esprit.refood.offers.dto.OffreRequestDTO;
@@ -53,6 +54,7 @@ public class OffreController {
      */
     @PostMapping
     @Operation(summary = "Créer une offre")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<OffreResponseDTO> createOffre(
             @Valid @RequestBody OffreRequestDTO offreRequestDTO) {
 
@@ -102,6 +104,7 @@ public class OffreController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "Modifier une offre")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<OffreResponseDTO> updateOffre(
             @PathVariable Long id,
             @Valid @RequestBody OffreRequestDTO offreRequestDTO) {
@@ -118,6 +121,7 @@ public class OffreController {
      */
     @PostMapping("/{id}/reserve")
     @Operation(summary = "Réserver une quantité d'offre")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN','ASSOCIATION')")
     public ResponseEntity<OffreResponseDTO> reserverOffre(
             @PathVariable Long id,
             @RequestParam Integer quantite) {
@@ -131,6 +135,8 @@ public class OffreController {
      */
     @PostMapping("/{id}/release")
     @Operation(summary = "Libérer une quantité réservée")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN','ASSOCIATION')")
+
     public ResponseEntity<OffreResponseDTO> libererOffre(
             @PathVariable Long id,
             @RequestParam Integer quantite) {
@@ -152,6 +158,7 @@ public class OffreController {
      */
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une offre")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<Void> deleteOffre(
             @PathVariable Long id) {
 
