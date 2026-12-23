@@ -30,12 +30,10 @@ public class SecurityConfig {
                 .authorizeExchange(ex -> ex
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/eureka/**", "/actuator/health").permitAll()
-                        // routes publiques (visiteur non connecté) : à adapter
-                        .pathMatchers(HttpMethod.GET, "/api/offres/**").permitAll()
-                        // routes par rôle : à adapter à vos vrais chemins
-                        .pathMatchers("/api/admin/**").hasRole("ADMIN")
-                        .pathMatchers("/api/commercants/**").hasAnyRole("COMMERCANT", "ADMIN")
-                        .pathMatchers("/api/associations/**").hasAnyRole("ASSOCIATION", "ADMIN")
+                        .pathMatchers(HttpMethod.GET, "/api/recettes/recommandations").authenticated()
+                        .pathMatchers(HttpMethod.GET,
+                                "/api/offres/**", "/api/articles/**", "/api/categories/**",
+                                "/api/events/**", "/api/recettes/**", "/api/ingredients/**").permitAll()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth -> oauth
