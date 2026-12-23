@@ -1,5 +1,6 @@
 package tn.esprit.refood.events.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.events.domain.Evenement;
 import tn.esprit.refood.events.domain.Inscription;
 import tn.esprit.refood.events.domain.StatutEvenement;
@@ -32,6 +33,7 @@ public class EvenementController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public Evenement create(@RequestBody Evenement evenement) {
         return service.create(evenement);
     }
@@ -49,27 +51,32 @@ public class EvenementController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public Evenement update(@PathVariable Long id, @RequestBody Evenement evenement) {
         return service.update(id, evenement);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }
 
     @PatchMapping("/{id}/publish")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public Evenement publier(@PathVariable Long id) {
         return service.publier(id);
     }
 
     @PatchMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public Evenement annuler(@PathVariable Long id) {
         return service.annuler(id);
     }
 
     @PatchMapping("/{id}/close")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public Evenement cloturer(@PathVariable Long id) {
         return service.cloturer(id);
     }
