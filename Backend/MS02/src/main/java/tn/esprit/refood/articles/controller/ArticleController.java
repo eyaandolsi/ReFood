@@ -1,5 +1,6 @@
 package tn.esprit.refood.articles.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.articles.dto.ArticleRequest;
 import tn.esprit.refood.articles.dto.ArticleResponse;
 import tn.esprit.refood.articles.dto.CommentaireRequest;
@@ -34,6 +35,7 @@ public class ArticleController {
     // ----- Articles -----
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ArticleResponse> create(@Valid @RequestBody ArticleRequest request) {
         ArticleResponse created = articleService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -54,21 +56,25 @@ public class ArticleController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse update(@PathVariable Long id, @Valid @RequestBody ArticleRequest request) {
         return articleService.update(id, request);
     }
 
     @PatchMapping("/{id}/publish")
+    @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse publish(@PathVariable Long id) {
         return articleService.publish(id);
     }
 
     @PatchMapping("/{id}/archive")
+    @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse archive(@PathVariable Long id) {
         return articleService.archive(id);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         articleService.delete(id);
         return ResponseEntity.noContent().build();

@@ -1,5 +1,6 @@
 package tn.esprit.refood.articles.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.articles.dto.CategorieRequest;
 import tn.esprit.refood.articles.dto.CategorieResponse;
 import tn.esprit.refood.articles.service.CategorieService;
@@ -40,11 +41,13 @@ public class CategorieController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public CategorieResponse update(@PathVariable Long id, @Valid @RequestBody CategorieRequest request) {
         return categorieService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         categorieService.delete(id);
         return ResponseEntity.noContent().build();
