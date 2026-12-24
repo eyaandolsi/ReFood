@@ -12,6 +12,7 @@ import tn.esprit.refood.offers.entity.TypeOffre;
 import tn.esprit.refood.offers.exception.BadRequestException;
 import tn.esprit.refood.offers.exception.InvalidOperationException;
 import tn.esprit.refood.offers.exception.ResourceNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -27,6 +28,19 @@ public class GlobalExceptionHandler {
     /**
      * Gère ResourceNotFoundException (404 Not Found).
      */
+
+
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.FORBIDDEN.value(),
+                "Accès refusé : rôle insuffisant",
+                LocalDateTime.now()
+        );
+        return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFoundException(ResourceNotFoundException ex) {
         ErrorResponse error = new ErrorResponse(
