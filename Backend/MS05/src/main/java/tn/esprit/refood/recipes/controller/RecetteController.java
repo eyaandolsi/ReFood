@@ -1,5 +1,6 @@
 package tn.esprit.refood.recipes.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.recipes.client.OffreInfo;
 import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.model.Difficulte;
@@ -48,17 +49,20 @@ public class RecetteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     public Recette creer(@Valid @RequestBody Recette recette) {
         return service.creer(recette);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Recette modifier(@PathVariable Long id, @Valid @RequestBody Recette recette) {
         return service.modifier(id, recette);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     public void supprimer(@PathVariable Long id) {
         service.supprimer(id);
     }
@@ -70,6 +74,7 @@ public class RecetteController {
      */
     @PostMapping("/{id}/sell")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public OffreInfo vendre(@PathVariable Long id, @Valid @RequestBody SellRequest request) {
         return service.vendre(id, request);
     }
