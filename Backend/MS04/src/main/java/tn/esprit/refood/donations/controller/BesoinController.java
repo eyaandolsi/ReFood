@@ -1,5 +1,6 @@
 package tn.esprit.refood.donations.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.service.BesoinService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +22,7 @@ public class BesoinController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Déclarer un besoin")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public BesoinResponse create(@Valid @RequestBody BesoinRequest req) {
         return service.create(req);
     }
@@ -39,6 +41,7 @@ public class BesoinController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un besoin")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public BesoinResponse update(@PathVariable Long id, @Valid @RequestBody BesoinRequest req) {
         return service.update(id, req);
     }
@@ -46,6 +49,7 @@ public class BesoinController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer un besoin")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

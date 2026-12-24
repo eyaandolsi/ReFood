@@ -1,5 +1,6 @@
 package tn.esprit.refood.donations.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.service.AssociationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +22,7 @@ public class AssociationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer une association")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public AssociationResponse create(@Valid @RequestBody AssociationRequest req) {
         return service.create(req);
     }
@@ -39,12 +41,14 @@ public class AssociationController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier une association")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public AssociationResponse update(@PathVariable Long id, @Valid @RequestBody AssociationRequest req) {
         return service.update(id, req);
     }
 
     @PatchMapping("/{id}/verify")
     @Operation(summary = "Vérifier une association")
+    @PreAuthorize("hasRole('ADMIN')")
     public AssociationResponse verifier(@PathVariable Long id) {
         return service.verifier(id);
     }
@@ -52,6 +56,7 @@ public class AssociationController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer une association")
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

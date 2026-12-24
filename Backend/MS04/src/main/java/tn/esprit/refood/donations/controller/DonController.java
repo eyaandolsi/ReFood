@@ -1,5 +1,6 @@
 package tn.esprit.refood.donations.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.entity.StatutDon;
 import tn.esprit.refood.donations.service.DonService;
@@ -22,6 +23,7 @@ public class DonController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Demander un don")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public DonResponse create(@Valid @RequestBody DonRequest req) {
         return service.create(req);
     }
@@ -47,36 +49,42 @@ public class DonController {
 
     @PatchMapping("/{id}/accept")
     @Operation(summary = "Accepter un don")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public DonResponse accepter(@PathVariable Long id) {
         return service.accepter(id);
     }
 
     @PatchMapping("/{id}/refuse")
     @Operation(summary = "Refuser un don")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public DonResponse refuser(@PathVariable Long id, @Valid @RequestBody RefusRequest req) {
         return service.refuser(id, req.motif());
     }
 
     @PatchMapping("/{id}/receive")
     @Operation(summary = "Marquer un don comme reçu")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public DonResponse marquerRecu(@PathVariable Long id) {
         return service.marquerRecu(id);
     }
 
     @PatchMapping("/{id}/cancel")
     @Operation(summary = "Annuler un don")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ASSOCIATION','ADMIN')")
     public DonResponse annuler(@PathVariable Long id) {
         return service.annuler(id);
     }
 
     @PostMapping("/{id}/slot")
     @Operation(summary = "Planifier un créneau de retrait")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public DonResponse planifier(@PathVariable Long id, @Valid @RequestBody CreneauRequest req) {
         return service.planifier(id, req);
     }
 
     @PatchMapping("/{id}/slot/confirm")
     @Operation(summary = "Confirmer le créneau de retrait")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public DonResponse confirmerCreneau(@PathVariable Long id) {
         return service.confirmerCreneau(id);
     }
@@ -84,6 +92,7 @@ public class DonController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer un don")
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }
