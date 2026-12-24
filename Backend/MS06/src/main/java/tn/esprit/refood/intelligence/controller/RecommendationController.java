@@ -3,6 +3,7 @@ package tn.esprit.refood.intelligence.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.refood.intelligence.dto.RecipeOfferDTO;
 import tn.esprit.refood.intelligence.entity.AssociationRecommendation;
@@ -35,6 +36,7 @@ public class RecommendationController {
      */
     @GetMapping("/associations")
     @Operation(summary = "Associations compatibles")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<List<AssociationRecommendation>> getAssociations(
             @RequestParam String offerCategory) {
 
@@ -54,6 +56,7 @@ public class RecommendationController {
      */
     @GetMapping("/association/{associationId}")
     @Operation(summary = "Recommandations par association")
+    @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
     public ResponseEntity<List<AssociationRecommendation>> getRecommendationsByAssociation(
             @PathVariable String associationId) {
 
@@ -69,6 +72,7 @@ public class RecommendationController {
      */
     @GetMapping("/all")
     @Operation(summary = "Toutes les recommandations")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<AssociationRecommendation>> getAllRecommendations() {
         List<AssociationRecommendation> recommendations = recommendationService.getAllRecommendations();
         return ResponseEntity.ok(recommendations);

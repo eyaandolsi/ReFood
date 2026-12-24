@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.refood.intelligence.entity.SurplusPrediction;
 import tn.esprit.refood.intelligence.service.PredictionService;
@@ -34,6 +35,7 @@ public class PredictionController {
      */
     @GetMapping("/surplus")
     @Operation(summary = "Prédire les surplus")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<SurplusPrediction> getSurplusPrediction(
             @RequestParam String merchantId,
             @RequestParam String category,
@@ -59,6 +61,7 @@ public class PredictionController {
      */
     @GetMapping("/surplus/merchant/{merchantId}")
     @Operation(summary = "Prédictions par commerçant")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<List<SurplusPrediction>> getPredictionsByMerchant(
             @PathVariable String merchantId) {
 
@@ -72,6 +75,7 @@ public class PredictionController {
      */
     @GetMapping("/surplus/reliable")
     @Operation(summary = "Prédictions fiables")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<List<SurplusPrediction>> getReliablePredictions() {
         List<SurplusPrediction> predictions = predictionService.getReliablePredictions();
         return ResponseEntity.ok(predictions);
