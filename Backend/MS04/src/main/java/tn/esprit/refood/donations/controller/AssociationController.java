@@ -9,6 +9,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import org.springframework.security.core.Authentication;
+
 import java.util.List;
 
 @RestController
@@ -23,8 +26,10 @@ public class AssociationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer une association")
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public AssociationResponse create(@Valid @RequestBody AssociationRequest req) {
-        return service.create(req);
+    public AssociationResponse create(@Valid @RequestBody AssociationRequest req, Authentication auth) {
+        boolean estAssociation = auth.getAuthorities().stream()
+                .anyMatch(g -> g.getAuthority().equals("ROLE_ASSOCIATION"));
+        return service.create(req, estAssociation ? auth.getName() : null);
     }
 
     @GetMapping

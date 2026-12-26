@@ -16,6 +16,8 @@ import tn.esprit.refood.offers.mapper.OffreMapper;
 import tn.esprit.refood.offers.service.CategorieService;
 import tn.esprit.refood.offers.service.OffreService;
 
+import org.springframework.security.core.Authentication;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -56,9 +58,13 @@ public class OffreController {
     @Operation(summary = "Créer une offre")
     @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
     public ResponseEntity<OffreResponseDTO> createOffre(
-            @Valid @RequestBody OffreRequestDTO offreRequestDTO) {
+            @Valid @RequestBody OffreRequestDTO offreRequestDTO,
+            Authentication authentication) {
 
         Offre offre = offreMapper.toEntity(offreRequestDTO);
+
+        offre.setCommercantId(authentication.getName());
+
         if (offreRequestDTO.getCategorieId() != null) {
             offre.setCategorie(categorieService.getCategorieById(offreRequestDTO.getCategorieId()));
         }

@@ -1,46 +1,86 @@
 import axios from 'axios'
+import { keycloak, login } from '../auth.js'
 
 // Toujours passer par l'API Gateway (9000), jamais par les ports 8081-8086
 export const client = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:9000/api' })
 
-// MS01 – Offres
+// Ajoute le jeton Keycloak à chaque requête (rafraîchi s'il expire dans moins de 30 s)
+client.interceptors.request.use(async (config) => {
+  if (keycloak.authenticated) {
+    try { await keycloak.updateToken(30) } catch { login(); throw new axios.Cancel('Session expirée') }
+    config.headers.Authorization = `Bearer ${keycloak.token}`
+  }
+  return config
+})
+
+// MS01 – Offres (GET public ; écriture : COMMERCANT, ADMIN)
 export const offersApi = {
   list: () => client.get('/offres'),
   create: (d) => client.post('/offres', d),
+  update: (id, d) => client.put(`/offres/${id}`, d),
+  remove: (id) => client.delete(`/offres/${id}`),
   categories: () => client.get('/offres/categories'),
 }
-// MS04 – Dons et associations
-// Vérifiez les chemins exacts des actions dans le Swagger de MS04 (port 8084)
+
+// MS04 – Dons, associations, besoins
 export const donationsApi = {
-  list: () => client.get('/donations'),
-  create: (d) => client.post('/donations', d),
-  action: (id, name) => client.patch(`/donations/${id}/${name}`), // accept, refuse, plan, received, cancel
+  list: (params) => client.get('/donations', { params }), // associationId, statut
+  create: (d) => client.post('/donations', d), // { offreId, associationId, quantite }  (ASSOCIATION, ADMIN)
+  accept: (id) => client.patch(`/donations/${id}/accept`), // COMMERCANT, ADMIN
+  refuse: (id, motif) => client.patch(`/donations/${id}/refuse`, { motif }), // COMMERCANT, ADMIN
+  plan: (id, dateDebut, dateFin) => client.post(`/donations/${id}/slot`, { dateDebut, dateFin }), // COMMERCANT, ADMIN
+  confirmSlot: (id) => client.patch(`/donations/${id}/slot/confirm`), // ASSOCIATION, ADMIN
+  receive: (id) => client.patch(`/donations/${id}/receive`), // ASSOCIATION, ADMIN
+  cancel: (id) => client.patch(`/donations/${id}/cancel`),
+  history: (id) => client.get(`/donations/${id}/history`),
   associations: () => client.get('/associations'),
-  needs: () => client.get('/needs'),
-  createNeed: (d) => client.post('/needs', d),
+  createAssociation: (d) => client.post('/associations', d), // { nom, adresse, telephone }
+  verifyAssociation: (id) => client.patch(`/associations/${id}/verify`), // ADMIN
+  needs: (params) => client.get('/needs', { params }),
+  createNeed: (d) => client.post('/needs', d), // { associationId, categorie, quantite, urgence, dateLimite }
 }
-// MS03 – Événements
+
+// MS03 – Événements (GET public ; écriture : ASSOCIATION, ADMIN)
 export const eventsApi = {
-  list: () => client.get('/events'),
+  list: (params) => client.get('/events', { params }),
   create: (d) => client.post('/events', d),
   action: (id, name) => client.patch(`/events/${id}/${name}`), // publish, cancel, close
-  register: (id, participantId) => client.post(`/events/${id}/registrations`, null, { params: { participantId } }),
+  register: (id, participantId) => client.post(`/events/${id}/registrations`, { participantId }),
+  unregister: (id, participantId) => client.delete(`/events/${id}/registrations/me`, { params: { participantId } }),
 }
-// MS02 – Articles / blog
+
+// MS02 – Articles / blog (GET public ; écriture : ADMIN)
 export const articlesApi = {
-  list: () => client.get('/articles'),
-  create: (d) => client.post('/articles', d),
+  list: (params) => client.get('/articles', { params }),
+  categories: () => client.get('/categories'),
+  create: (d) => client.post('/articles', d), // { titre, contenu, urlImage, categorieId, auteurId }
   action: (id, name) => client.patch(`/articles/${id}/${name}`), // publish, archive
-  comments: (id) => client.get('/comments', { params: { articleId: id } }),
+  comments: (id) => client.get(`/articles/${id}/comments`),
+  addComment: (id, d) => client.post(`/articles/${id}/comments`, d), // { contenu, auteurId }
+  deleteComment: (id, auteurId) => client.delete(`/comments/${id}`, { params: { auteurId } }),
+  like: (id, utilisateurId) => client.post(`/articles/${id}/likes`, { utilisateurId }),
+  unlike: (id, utilisateurId) => client.delete(`/articles/${id}/likes`, { params: { utilisateurId } }),
 }
+
 // MS05 – Recettes
 export const recipesApi = {
-  list: () => client.get('/recettes'),
-  pantry: () => client.get('/garde-manger'),
-  favorites: () => client.get('/favoris'),
+  list: (params) => client.get('/recettes', { params }),
+  recommended: (utilisateurId) => client.get('/recettes/recommandations', { params: { utilisateurId } }),
+  sell: (id, d) => client.post(`/recettes/${id}/sell`, d), // { typeOffre, quantite }  (COMMERCANT, ADMIN)
+  pantry: (utilisateurId) => client.get('/garde-manger', { params: { utilisateurId } }),
+  addToPantry: (d) => client.post('/garde-manger', d), // { utilisateurId, nom, datePeremption }
+  removeFromPantry: (id) => client.delete(`/garde-manger/${id}`),
+  favorites: (utilisateurId) => client.get('/favoris', { params: { utilisateurId } }),
+  addFavorite: (utilisateurId, recetteId, note) => client.post('/favoris', null, { params: { utilisateurId, recetteId, note } }),
+  removeFavorite: (utilisateurId, recetteId) => client.delete('/favoris', { params: { utilisateurId, recetteId } }),
 }
-// MS06 – Intelligence
+
+// MS06 – Intelligence (COMMERCANT, ASSOCIATION, ADMIN selon l'endpoint)
 export const intelApi = {
   surplus: (merchantId, category) => client.get('/predictions/surplus', { params: { merchantId, category } }),
+  reliable: () => client.get('/predictions/surplus/reliable'),
   recommend: (offerCategory) => client.get('/recommendations/associations', { params: { offerCategory } }),
+  byAssociation: (id) => client.get(`/recommendations/association/${id}`),
+  all: () => client.get('/recommendations/all'), // ADMIN
+  refresh: () => client.post('/analysis/refresh'), // ADMIN
 }

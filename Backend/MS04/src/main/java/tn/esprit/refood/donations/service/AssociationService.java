@@ -16,9 +16,9 @@ public class AssociationService {
 
     private final AssociationRepository repository;
 
-    public AssociationResponse create(AssociationRequest req) {
+    public AssociationResponse create(AssociationRequest req, String proprietaireId) {
         Association a = Association.builder()
-                .nom(req.nom()).adresse(req.adresse()).telephone(req.telephone()).build();
+                .nom(req.nom()).adresse(req.adresse()).telephone(req.telephone()).proprietaireId(proprietaireId).build();
         return AssociationResponse.from(repository.save(a));
     }
 

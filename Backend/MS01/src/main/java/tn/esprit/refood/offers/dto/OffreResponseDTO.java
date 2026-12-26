@@ -17,6 +17,11 @@ public class OffreResponseDTO {
     private String statutOffre;
     private CategorieResponseDTO categorie;
 
+    private String commercantId;
+
+    public String getCommercantId() { return commercantId; }
+    public void setCommercantId(String commercantId) { this.commercantId = commercantId; }
+
     public OffreResponseDTO() {
     }
 

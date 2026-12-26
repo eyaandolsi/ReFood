@@ -51,6 +51,8 @@ public class SecurityConfig {
                     .map(r -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + r.toUpperCase()))
                     .toList();
         });
+        converter.setPrincipalClaimName("preferred_username");
+
         return converter;
     }
 }

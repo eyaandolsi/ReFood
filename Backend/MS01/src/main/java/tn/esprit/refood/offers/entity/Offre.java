@@ -98,6 +98,12 @@ public class Offre {
     @OneToMany(mappedBy = "offre", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Commande> commandes;
 
+    @Column(name = "commercant_id")
+    private String commercantId;
+
+    public String getCommercantId() { return commercantId; }
+    public void setCommercantId(String commercantId) { this.commercantId = commercantId; }
+
     /**
      * Constructeur vide requis par JPA/Hibernate.
      */

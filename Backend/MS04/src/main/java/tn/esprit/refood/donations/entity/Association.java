@@ -23,6 +23,8 @@ public class Association {
     @Builder.Default
     private boolean verifiee = false;
 
+    private String proprietaireId;
+
     public void verifier() {
         this.verifiee = true;
     }

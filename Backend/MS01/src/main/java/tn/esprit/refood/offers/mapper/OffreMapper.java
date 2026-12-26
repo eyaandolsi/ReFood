@@ -25,6 +25,8 @@ public class OffreMapper {
         dto.setTypeOffre(offre.getTypeOffre() != null ? offre.getTypeOffre().name() : null);
         dto.setStatutOffre(offre.getStatutOffre() != null ? offre.getStatutOffre().name() : null);
 
+        dto.setCommercantId(offre.getCommercantId());
+
         if (offre.getCategorie() != null) {
             dto.setCategorie(new CategorieMapper().toResponseDTO(offre.getCategorie()));
         }
