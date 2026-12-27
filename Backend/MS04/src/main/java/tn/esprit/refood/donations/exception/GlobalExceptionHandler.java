@@ -43,6 +43,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> other(Exception ex) {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne : " + ex.getMessage(), List.of());
     }
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ApiError> accessDenied(Exception ex) {
+        return build(HttpStatus.FORBIDDEN, "Accès refusé", List.of());
+    }
 
     private ResponseEntity<ApiError> build(HttpStatus status, String message, List<String> details) {
         return ResponseEntity.status(status)
