@@ -1,58 +1,81 @@
 import { Link } from 'react-router-dom'
-import { Recycle, HeartHandshake, BookOpenText } from 'lucide-react'
-import { offersApi, eventsApi, articlesApi } from '../api'
-import { useApi, asList, State, Badge } from '../components/ui.jsx'
-import { isLoggedIn, login, mainRole } from '../auth.js'
+import { offersApi, eventsApi, articlesApi, recipesApi, donationsApi } from '../api'
+import { useApi, asList, State, Photo } from '../components/ui.jsx'
+import { CarteArticle, CarteEvenement, CarteOffre } from '../components/Cartes.jsx'
+import { isLoggedIn, login, mainRole, register } from '../auth.js'
 
-// Photos libres (Unsplash). Pour travailler hors-ligne, mettez vos images dans public/images/ et changez les chemins.
-const IMG = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=75`
-const HERO = IMG('photo-1542838132-92c53300491e')
-const THUMBS = [IMG('photo-1488459716781-31db52582fe9'), IMG('photo-1509440159596-0249088772ff'), IMG('photo-1490645935967-10de6ba17061')]
-const Photo = ({ src }) => <img src={src} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+const ETAPES = [
+  ['Publier', 'Un commerçant met en ligne ses invendus, avec la quantité et la date limite.'],
+  ['Demander', 'Une association vérifiée demande le don, et le stock est réservé.'],
+  ['Récupérer', 'Les deux fixent un créneau. Le don reçu entre dans le bilan de l\'association.'],
+]
 
-function Latest({ title, to, api, render, filter = () => true }) {
-  const { data, loading, error } = useApi(api, [])
-  const items = asList(data).filter(filter).slice(0, 3)
+function Section({ titre, lien, texteLien, api, vide, children }) {
   return (
     <section className="sec">
-      <div className="row" style={{ justifyContent: 'space-between' }}><h2>{title}</h2><Link to={to}>Tout voir →</Link></div>
-      <State loading={loading} error={error} empty={!items.length}><div className="grid">{items.map(render)}</div></State>
+      <div className="titre-sec"><h2>{titre}</h2><Link to={lien}>{texteLien}</Link></div>
+      <State {...api} empty={!children.length} vide={vide}><div className="grid">{children}</div></State>
     </section>
   )
 }
 
 export default function Home() {
+  const offres = useApi(offersApi.list, [])
+  const evenements = useApi(() => eventsApi.list({ statut: 'OUVERT' }), [])
+  const articles = useApi(() => articlesApi.populaires(3), [])
+  const recettes = useApi(recipesApi.list, [])
+  const associations = useApi(donationsApi.annuaire, [])
+
+  // Les plus urgentes d'abord
+  const dispo = asList(offres.data).filter((o) => o.statutOffre === 'DISPONIBLE')
+    .sort((a, b) => (new Date(a.dateExpiration ?? '2999-01-01')) - (new Date(b.dateExpiration ?? '2999-01-01')))
+  const prochains = asList(evenements.data).filter((e) => new Date(e.dateDebut) > new Date())
+    .sort((a, b) => new Date(a.dateDebut) - new Date(b.dateDebut))
+
+  // Chiffres réels : ils viennent des API de MS01, MS03, MS04 et MS05
+  const chiffres = [
+    [offres, dispo.reduce((n, o) => n + o.quantite, 0), 'produits à sauver'],
+    [associations, asList(associations.data).length, 'associations vérifiées'],
+    [evenements, prochains.length, 'événements à venir'],
+    [recettes, asList(recettes.data).length, 'recettes anti-gaspillage'],
+  ]
+  const espace = (mainRole() || 'CITOYEN') === 'CITOYEN' ? '/offres' : '/dashboard'
+
   return (
     <>
       <section className="hero">
-        <div>
-          <span className="pill">Moins de gaspillage, plus de solidarité</span>
+        <Photo src="/images/hero.jpg" />
+        <div className="hero-texte">
           <h1>Chaque aliment mérite une seconde chance.</h1>
-          <p>Connectons les surplus des commerçants aux citoyens et aux associations qui en ont besoin.</p>
-          <div className="row"><Link to="/offres" className="btn">Découvrir les offres</Link><Link to="/dons" className="btn alt">Je suis une association</Link></div>
+          <p>ReFood relie les commerçants qui ont des invendus aux associations et aux habitants qui peuvent en profiter.</p>
+          <div className="row">
+            <Link to="/offres" className="btn">Voir les offres</Link>
+            {!isLoggedIn() && <button className="btn clair" onClick={register}>Créer un compte</button>}
+          </div>
         </div>
-        <div className="photo"><Photo src={HERO} /><span className="float">🥬 Des surplus aux assiettes</span></div>
       </section>
+
+      <dl className="chiffres">{chiffres.map(([api, n, libelle]) => (
+        <div key={libelle}><dt>{libelle}</dt><dd>{api.loading || api.error ? '–' : n}</dd></div>))}</dl>
 
       <section className="sec">
-        <h2>Comment fonctionne ReFood ?</h2>
-        <div className="steps">
-          <div className="step"><Recycle /><h3>Valoriser</h3><p>Les commerçants publient leurs surplus alimentaires.</p></div>
-          <div className="step"><HeartHandshake /><h3>Partager</h3><p>Citoyens et associations réservent offres et dons.</p></div>
-          <div className="step"><BookOpenText /><h3>Sensibiliser</h3><p>Recettes, articles et événements pour consommer responsable.</p></div>
-        </div>
+        <h2>Du surplus à l'assiette, en trois étapes</h2>
+        <ol className="etapes">{ETAPES.map(([titre, texte]) => <li key={titre}><h3>{titre}</h3><p>{texte}</p></li>)}</ol>
       </section>
 
-      <Latest title="Dernières offres" to="/offres" api={offersApi.list} render={(o, i) => (
-        <div className="card" key={o.id}><div className="thumb"><Photo src={THUMBS[i % 3]} /></div><Badge value={o.statutOffre} /><h3>{o.titre}</h3><p>Quantité : {o.quantite}</p></div>)} />
-      <Latest title="Prochains événements" to="/evenements" api={() => eventsApi.list()} filter={(e) => e.statut !== 'BROUILLON'} render={(e) => (
-        <div className="card" key={e.id}><Badge value={e.statut} /><h3>{e.titre}</h3><p>{e.lieu}</p></div>)} />
-      <Latest title="Derniers articles" to="/blog" api={() => articlesApi.list({ statut: 'PUBLIE' })} render={(a) => (
-        <div className="card" key={a.id}><Badge value={a.statut} /><h3>{a.titre}</h3></div>)} />
+      <Section titre="À sauver en premier" lien="/offres" texteLien="Toutes les offres" api={offres} vide="Aucune offre disponible aujourd'hui.">
+        {dispo.slice(0, 4).map((o) => <CarteOffre key={o.id} o={o} />)}</Section>
+      <Section titre="Prochains événements" lien="/evenements" texteLien="Tous les événements" api={evenements} vide="Aucun événement prévu pour l'instant.">
+        {prochains.slice(0, 3).map((e) => <CarteEvenement key={e.id} e={e} />)}</Section>
+      <Section titre="Les articles les plus aimés" lien="/blog" texteLien="Tout le blog" api={articles} vide="Aucun article publié pour l'instant.">
+        {asList(articles.data).map((a) => <CarteArticle key={a.id} a={a} />)}</Section>
 
-      <section className="cta"><h2>Prêt à rejoindre le mouvement ?</h2>{isLoggedIn()
-        ? <Link to={(mainRole() || 'CITOYEN') === 'CITOYEN' ? '/offres' : '/dashboard'} className="btn">Accéder à mon espace</Link>
-        : <button className="btn" onClick={login}>Se connecter ou créer un compte</button>}</section>
+      <section className="cta">
+        {isLoggedIn()
+          ? <><h2>Ravi de vous revoir.</h2><Link to={espace} className="btn">Accéder à mon espace</Link></>
+          : <><div><h2>Rejoignez ReFood</h2><p>L'inscription est gratuite. Vous pourrez commenter, vous inscrire aux événements et suivre votre garde-manger.</p></div>
+            <div className="row"><button className="btn" onClick={register}>S'inscrire</button><button className="btn clair" onClick={login}>Se connecter</button></div></>}
+      </section>
     </>
   )
 }

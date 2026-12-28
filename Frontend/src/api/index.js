@@ -18,6 +18,7 @@ client.interceptors.request.use(async (config) => {
 // MS01 – Offres (GET public ; écriture : COMMERCANT, ADMIN)
 export const offersApi = {
   list: () => client.get('/offres'),
+  aSauver: (jours = 2) => client.get('/offres/a-sauver', { params: { jours } }), // expirent bientôt
   create: (d) => client.post('/offres', d),
   update: (id, d) => client.put(`/offres/${id}`, d),
   remove: (id) => client.delete(`/offres/${id}`),
@@ -36,6 +37,8 @@ export const donationsApi = {
   cancel: (id) => client.patch(`/donations/${id}/cancel`),
   history: (id) => client.get(`/donations/${id}/history`),
   associations: () => client.get('/associations'),
+  annuaire: () => client.get('/associations/annuaire'), // public : associations vérifiées
+  impact: (id) => client.get(`/associations/${id}/impact`), // dons reçus, quantité sauvée, CO2 estimé
   createAssociation: (d) => client.post('/associations', d), // { nom, adresse, telephone }
   verifyAssociation: (id) => client.patch(`/associations/${id}/verify`), // ADMIN
   needs: (params) => client.get('/needs', { params }),
@@ -45,6 +48,7 @@ export const donationsApi = {
 // MS03 – Événements (GET public ; écriture : ASSOCIATION, ADMIN)
 export const eventsApi = {
   list: (params) => client.get('/events', { params }),
+  get: (id) => client.get(`/events/${id}`),
   create: (d) => client.post('/events', d),
   action: (id, name) => client.patch(`/events/${id}/${name}`), // publish, cancel, close
   register: (id, participantId) => client.post(`/events/${id}/registrations`, { participantId }),
@@ -54,6 +58,8 @@ export const eventsApi = {
 // MS02 – Articles / blog (GET public ; écriture : ADMIN)
 export const articlesApi = {
   list: (params) => client.get('/articles', { params }),
+  get: (id) => client.get(`/articles/${id}`),
+  populaires: (limite = 3) => client.get('/articles/populaires', { params: { limite } }),
   categories: () => client.get('/categories'),
   create: (d) => client.post('/articles', d), // { titre, contenu, urlImage, categorieId, auteurId }
   action: (id, name) => client.patch(`/articles/${id}/${name}`), // publish, archive
@@ -67,6 +73,8 @@ export const articlesApi = {
 // MS05 – Recettes
 export const recipesApi = {
   list: (params) => client.get('/recettes', { params }),
+  get: (id) => client.get(`/recettes/${id}`),
+  courses: (id, utilisateurId) => client.get(`/recettes/${id}/liste-courses`, { params: { utilisateurId } }),
   recommended: (utilisateurId) => client.get('/recettes/recommandations', { params: { utilisateurId } }),
   sell: (id, d) => client.post(`/recettes/${id}/sell`, d), // { typeOffre, quantite }  (COMMERCANT, ADMIN)
   pantry: (utilisateurId) => client.get('/garde-manger', { params: { utilisateurId } }),
@@ -81,6 +89,8 @@ export const recipesApi = {
 export const intelApi = {
   surplus: (merchantId, category) => client.get('/predictions/surplus', { params: { merchantId, category } }),
   reliable: () => client.get('/predictions/surplus/reliable'),
+  alertes: (merchantId) => client.get('/predictions/surplus/alertes', { params: { merchantId } }),
+  historique: (merchantId) => client.get('/predictions/historique', { params: { merchantId } }),
   recommend: (offerCategory) => client.get('/recommendations/associations', { params: { offerCategory } }),
   byAssociation: (id) => client.get(`/recommendations/association/${id}`),
   all: () => client.get('/recommendations/all'), // ADMIN

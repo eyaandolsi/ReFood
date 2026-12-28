@@ -68,6 +68,7 @@ export function PublicLayout() {
         <Logo />
         <nav className={menu ? 'liens ouvert' : 'liens'} aria-label="Menu principal">
           {LIENS.map(([to, t]) => <NavLink key={to} to={to}>{t}</NavLink>)}
+          {!logged && <button className="lien mobile" onClick={login}>Se connecter</button>}
         </nav>
         {logged
           ? <><Link className="btn petit" to={space}>Mon espace</Link><MenuProfil /></>
