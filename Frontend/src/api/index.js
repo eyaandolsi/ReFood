@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { keycloak, login } from '../auth.js'
+import { keycloak } from '../auth.js'
 
 // Toujours passer par l'API Gateway (9000), jamais par les ports 8081-8086
 export const client = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:9000/api' })
@@ -7,7 +7,9 @@ export const client = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'h
 // Ajoute le jeton Keycloak à chaque requête (rafraîchi s'il expire dans moins de 30 s)
 client.interceptors.request.use(async (config) => {
   if (keycloak.authenticated) {
-    try { await keycloak.updateToken(30) } catch { login(); throw new axios.Cancel('Session expirée') }
+    try { await keycloak.updateToken(30) } catch {
+      if (!keycloak.authenticated) throw new axios.Cancel('Session fermée') // auth.js ramène à l'accueil
+    }
     config.headers.Authorization = `Bearer ${keycloak.token}`
   }
   return config

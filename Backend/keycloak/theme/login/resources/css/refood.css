@@ -1,0 +1,7 @@
+:root{--pf-v5-global--primary-color--100:#245C45;--pf-v5-global--primary-color--200:#1b4634;--pf-v5-global--link--Color:#245C45;--pf-v5-global--active-color--100:#245C45}
+.login-pf body,.login-pf{background:#245C45 radial-gradient(circle at 85% 15%,#A8C96A 0,#245C45 55%) fixed}
+#kc-header-wrapper{color:#fff;text-transform:none;letter-spacing:0;font-weight:800}
+.pf-v5-c-login__main{border-radius:20px;border-top:0 !important;overflow:hidden}
+.pf-v5-c-button.pf-m-primary{background:#F29A62;color:#2b1a0e;border-radius:99px;font-weight:600}
+.pf-v5-c-button.pf-m-primary:hover{background:#e88a4e;color:#2b1a0e}
+.pf-v5-c-login__main-header{border-top:0}
