@@ -22,7 +22,12 @@ export const offersApi = {
   create: (d) => client.post('/offres', d),
   update: (id, d) => client.put(`/offres/${id}`, d),
   remove: (id) => client.delete(`/offres/${id}`),
+  get: (id) => client.get(`/offres/${id}`),
   categories: () => client.get('/offres/categories'),
+  commander: (id, quantite) => client.post(`/offres/${id}/commander`, null, { params: { quantite } }), // CITOYEN
+  mesCommandes: () => client.get('/commandes/miennes'), // passées (citoyen) ou reçues (commerçant)
+  commandes: () => client.get('/commandes'), // toutes : ADMIN
+  statutCommande: (id, statut) => client.patch(`/commandes/${id}/statut`, null, { params: { statut } }),
 }
 
 // MS04 – Dons, associations, besoins

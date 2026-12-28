@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CalendarDays, ChefHat, Clock, Heart, MapPin, MessageCircle, Users } from 'lucide-react'
-import { Badge, Photo, fmt, fmtJour, relatif, typo } from './ui.jsx'
+import { Badge, Photo, dinars, fmt, fmtJour, relatif, typo } from './ui.jsx'
 import { DIFFICULTES, TYPES_EVENT_LIBELLES, TYPES_OFFRE } from '../constants.js'
 
 // Cartes utilisées à la fois sur l'accueil et dans les listes. children : boutons d'action.
@@ -8,11 +8,11 @@ import { DIFFICULTES, TYPES_EVENT_LIBELLES, TYPES_OFFRE } from '../constants.js'
 export function CarteOffre({ o, children }) {
   return (
     <article className="card">
-      <div className="thumb"><Photo src={o.urlImage} />{o.aSauverVite && <span className="urgent">À sauver vite</span>}</div>
+      <Link to={`/offres/${o.id}`} className="thumb" tabIndex={-1} aria-hidden="true"><Photo src={o.urlImage} />{o.aSauverVite && <span className="urgent">À sauver vite</span>}</Link>
       <div className="row"><Badge value={o.statutOffre} /><Badge label={TYPES_OFFRE[o.typeOffre]} />{o.categorie?.nom && <span className="muted petit">{o.categorie.nom}</span>}</div>
-      <h3>{o.titre}</h3>
+      <h3><Link to={`/offres/${o.id}`}>{typo(o.titre)}</Link></h3>
       <p className="extrait">{o.description}</p>
-      <p className="infos"><span><b>{o.quantite}</b> disponibles</span>
+      <p className="infos">{o.prix != null && <span><b>{dinars(o.prix)}</b> l'unité</span>}<span><b>{o.quantite}</b> disponibles</span>
         {o.dateExpiration && <span className={o.aSauverVite ? 'chaud' : undefined} title={fmt(o.dateExpiration)}><Clock size={15} aria-hidden="true" />{new Date(o.dateExpiration) < new Date() ? 'expirée' : `expire ${relatif(o.dateExpiration)}`}</span>}</p>
       {children && <div className="row actions">{children}</div>}
     </article>

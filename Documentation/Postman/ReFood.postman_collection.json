@@ -6343,6 +6343,391 @@
           ]
         }
       ]
+    },
+    {
+      "name": "11. Commande d'un citoyen",
+      "item": [
+        {
+          "name": "Commerçant : créer une offre payante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/offres",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\":\"Test commande {{suffixe}}\",\"description\":\"Offre payante\",\"quantite\":10,\"prix\":2.5,\"typeOffre\":\"OFFRE_PAYANTE\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"offrePayante\", pm.response.json().id);",
+                  "pm.test(\"Prix enregistré\", () => { const d = pm.response.json(); pm.expect(d.prix).to.eql(2.5); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton : commander (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}/commander?quantite=1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Association : commander (403)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}/commander?quantite=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_association}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citoyen : commander 4 unités",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}/commander?quantite=4",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"commandeCitoyen\", pm.response.json().id);",
+                  "pm.test(\"Montant calculé par MS01\", () => { const d = pm.response.json(); pm.expect(d.montantTotal).to.eql(10); pm.expect(d.statut).to.eql('EN_ATTENTE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Le stock a baissé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Il reste 6 unités\", () => { const d = pm.response.json(); pm.expect(d.quantite).to.eql(6); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock insuffisant (409)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}/commander?quantite=7",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantité nulle (400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}/commander?quantite=0",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citoyen : mes commandes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/commandes/miennes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Contient la commande\", () => { const d = pm.response.json(); pm.expect(d.map(c => c.id)).to.include(Number(pm.collectionVariables.get(\"commandeCitoyen\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citoyen : confirmer sa commande (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/commandes/{{commandeCitoyen}}/statut?statut=CONFIRMEE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commerçant : confirmer",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/commandes/{{commandeCitoyen}}/statut?statut=CONFIRMEE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"CONFIRMEE\", () => { const d = pm.response.json(); pm.expect(d.statut).to.eql('CONFIRMEE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Citoyen : annuler après confirmation (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/commandes/{{commandeCitoyen}}/statut?statut=ANNULEE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commerçant : annuler, le stock est rendu",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/commandes/{{commandeCitoyen}}/statut?statut=ANNULEE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Stock rendu\", () => { const d = pm.response.json(); pm.expect(d.offre.quantite).to.eql(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nettoyage : supprimer l'offre",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offrePayante}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [

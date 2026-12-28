@@ -19,6 +19,9 @@ export function relatif(d) {
   return rtf.format(Math.round(minutes / 1440), 'day')
 }
 
+// 2.4 -> « 2,400 DT »
+export const dinars = (n) => (n == null ? '' : `${Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}\u00a0DT`)
+
 // Espaces insécables du français : « mot », « ? », « : » ne sont pas séparés en fin de ligne
 export const typo = (s) => (s ?? '').replace(/ ([:;!?»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0')
 
@@ -139,7 +142,7 @@ export function Form({ fields, onSubmit, submit = 'Enregistrer', annuler }) {
                 })}
               </select>
             ) : f.type === 'textarea' ? <textarea rows={4} maxLength={f.max} {...props} />
-              : <input type={f.type || 'text'} min={f.min} placeholder={f.exemple} {...props} />}
+              : <input type={f.type || 'text'} min={f.min} max={f.type === 'number' ? f.max : undefined} step={f.pas} placeholder={f.exemple} {...props} />}
           </label>)
       })}
       <div className="row actions">

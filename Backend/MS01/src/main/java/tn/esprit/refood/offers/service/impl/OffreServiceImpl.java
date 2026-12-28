@@ -173,6 +173,9 @@ public class OffreServiceImpl implements OffreService {
         if (nouvelleOffre.getDateExpiration() != null) {
             offreExistante.setDateExpiration(nouvelleOffre.getDateExpiration());
         }
+        if (nouvelleOffre.getPrix() != null) {
+            offreExistante.setPrix(nouvelleOffre.getPrix());
+        }
         if (nouvelleOffre.getUrlImage() != null) {
             offreExistante.setUrlImage(nouvelleOffre.getUrlImage());
         }

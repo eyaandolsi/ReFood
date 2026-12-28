@@ -99,6 +99,12 @@ public class Offre {
     private List<Commande> commandes;
 
     /** Photo affichée sur le site (facultative). */
+    // Prix unitaire en dinars (offres payantes)
+    private Double prix;
+
+    public Double getPrix() { return prix; }
+    public void setPrix(Double prix) { this.prix = prix; }
+
     @Column(name = "url_image", length = 500)
     private String urlImage;
 

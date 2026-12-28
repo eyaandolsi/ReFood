@@ -3,7 +3,8 @@ import { Link, Routes, Route, useLocation } from 'react-router-dom'
 import { PublicLayout, ShellLayout } from './components/Layouts.jsx'
 import { Messages, RequireRole } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
-import Offers from './pages/Offers.jsx'
+import Offers, { OfferDetail } from './pages/Offers.jsx'
+import Orders from './pages/Orders.jsx'
 import Donations from './pages/Donations.jsx'
 import Events, { EventDetail } from './pages/Events.jsx'
 import Articles, { ArticleDetail } from './pages/Articles.jsx'
@@ -31,6 +32,7 @@ export default function App() {
           <Route element={<ShellLayout />}>
             {/* pages publiques (consultation sans connexion) */}
             <Route path="offres" element={<Offers />} />
+            <Route path="offres/:id" element={<OfferDetail />} />
             <Route path="evenements" element={<Events />} />
             <Route path="evenements/:id" element={<EventDetail />} />
             <Route path="blog" element={<Articles />} />
@@ -39,6 +41,7 @@ export default function App() {
             <Route path="recettes/:id" element={<RecipeDetail />} />
             {/* pages protégées par rôle */}
             <Route path="dashboard" element={<RequireRole roles={PRO}><Dashboard /></RequireRole>} />
+            <Route path="commandes" element={<RequireRole roles={['CITOYEN', 'COMMERCANT', 'ADMIN']}><Orders /></RequireRole>} />
             <Route path="dons" element={<RequireRole roles={PRO}><Donations /></RequireRole>} />
             <Route path="intelligence" element={<RequireRole roles={PRO}><Intelligence /></RequireRole>} />
             <Route path="*" element={<div className="etat"><h1>Page introuvable</h1><p>Cette adresse n'existe pas ou plus.</p><Link className="btn" to="/">Retour à l'accueil</Link></div>} />

@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 import java.util.Date;
@@ -32,6 +33,12 @@ public class OffreRequestDTO {
     private String statutOffre; // DISPONIBLE, RESERVEE, EXPIREE, ANNULEE
 
     private Long categorieId;
+
+    @Positive(message = "Le prix doit être supérieur à zéro")
+    private Double prix; // prix unitaire en dinars, facultatif
+
+    public Double getPrix() { return prix; }
+    public void setPrix(Double prix) { this.prix = prix; }
 
     @Size(max = 500, message = "L'adresse de l'image est trop longue")
     private String urlImage;
