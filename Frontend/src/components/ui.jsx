@@ -14,7 +14,9 @@ export const errMsg = (e) => {
   if (s === 401) return 'Vous devez vous connecter pour effectuer cette action.'
   if (s === 403) return "Accès refusé : votre rôle ne permet pas cette action."
   const d = e.response?.data
+  if (d?.errors) return Object.values(d.errors).join(', ')
   if (d?.message) return d.message
+  if (d?.detail) return d.detail // Problem Details (MS02, MS03)
   if (d?.details?.length) return d.details.join(', ')
   if (d?.erreurs) return Object.values(d.erreurs).join(', ')
   return e.message
