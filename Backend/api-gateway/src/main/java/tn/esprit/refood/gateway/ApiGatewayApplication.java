@@ -48,6 +48,31 @@ public class ApiGatewayApplication {
                         .path("/api/predictions/**", "/api/recommendations/**", "/api/analysis/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri("lb://ms06-intelligence"))
+                // Documentation OpenAPI de chaque microservice
+                .route("docs-ms01", r -> r
+                        .path("/api-docs/ms01")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms01-offers"))
+                .route("docs-ms02", r -> r
+                        .path("/api-docs/ms02")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms02-articles"))
+                .route("docs-ms03", r -> r
+                        .path("/api-docs/ms03")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms03-events"))
+                .route("docs-ms04", r -> r
+                        .path("/api-docs/ms04")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms04-donations"))
+                .route("docs-ms05", r -> r
+                        .path("/api-docs/ms05")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms05-recipes"))
+                .route("docs-ms06", r -> r
+                        .path("/api-docs/ms06")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms06-intelligence"))
                 .build();
     }
 }
