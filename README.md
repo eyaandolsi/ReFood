@@ -105,7 +105,13 @@ Le realm est importé automatiquement au premier démarrage, puis conservé dans
 - **Un `Dockerfile` à la racine de chaque microservice** (`FROM`, `EXPOSE`, `ADD target/....jar`, `ENTRYPOINT`), par exemple [`Backend/MS03/Dockerfile`](Backend/MS03/Dockerfile). Construire une seule image : `cd Backend/MS03 && docker build -t ms03 .`
 - **[`docker-compose.yml`](Backend/docker-compose.yml)** : `build`, `image`, `container_name`, `ports`, `depends_on`, volumes, réseau et healthchecks de tous les conteneurs.
 - **Docker Hub** : les images s'appellent `<compte>/refood-<service>:1.0`. `./publier.sh` les pousse pour Intel/AMD (Apple Silicon en plus avec `PLATEFORMES=linux/amd64,linux/arm64`) ; `DOCKERHUB_USER=moncompte` change de compte.
-- **Cloud (KillerCoda)** : [`docker-compose.hub.yml`](Backend/docker-compose.hub.yml) n'utilise que des images déjà poussées, sans `build`. Sur la machine gratuite (1,9 Go), utiliser [`docker-compose.killercoda.yml`](Backend/docker-compose.killercoda.yml) : Eureka, RabbitMQ et MS03.
+- **Cloud (KillerCoda)** : [`docker-compose.hub.yml`](Backend/docker-compose.hub.yml) n'utilise que des images déjà poussées, sans `build`. Sur la machine gratuite (1,9 Go), [`killercoda.sh`](Backend/killercoda.sh) vérifie les six microservices par petits groupes, ou en lance un seul :
+
+  ```bash
+  curl -sO https://raw.githubusercontent.com/eyaandolsi/ReFood/main/Backend/killercoda.sh
+  bash killercoda.sh               # les six, environ 10 minutes
+  bash killercoda.sh ms03-events   # un seul, laissé ouvert
+  ```
 
 ## Tests
 
