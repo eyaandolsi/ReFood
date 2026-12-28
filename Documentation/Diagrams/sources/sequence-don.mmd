@@ -1,0 +1,35 @@
+sequenceDiagram
+  autonumber
+  actor C as Commerçant
+  actor A as Association
+  participant F as Front-end
+  participant K as Keycloak
+  participant G as API Gateway
+  participant M4 as MS04 Dons
+  participant M1 as MS01 Offres
+  participant R as RabbitMQ
+  participant M6 as MS06 Intelligence
+  C->>F: Se connecter
+  F->>K: Identifiants (PKCE)
+  K-->>F: Jeton JWT, rôle COMMERCANT
+  C->>F: Publier une offre gratuite (20)
+  F->>G: POST /api/offres + jeton
+  G->>M1: lb://ms01-offers
+  M1-->>F: 201 Created
+  M1-)R: offer.published
+  R-)M6: historique MongoDB
+  A->>F: Demander ce don (2)
+  F->>G: POST /api/donations + jeton ASSOCIATION
+  G->>M4: lb://ms04-donations
+  M4->>M1: OpenFeign GET /offres/{id}
+  M1-->>M4: disponible, quantité 20
+  M4-->>F: 201 Created (DEMANDE)
+  M4-)R: donation.received
+  C->>F: Accepter le don
+  F->>G: PATCH /api/donations/{id}/accept
+  G->>M4: lb://ms04-donations
+  M4->>M1: OpenFeign POST /offres/{id}/reserve?quantite=2
+  M1-->>M4: quantité 18
+  M4-->>F: 200 OK (ACCEPTE)
+  M4-)R: donation.status.changed
+  R-)M6: historique MongoDB

@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  participant X as Client
+  participant G as API Gateway
+  participant M4 as MS04 Dons
+  participant M1 as MS01 Offres
+  rect rgb(253,240,230)
+  Note over X,M4: Sans jeton
+  X->>G: GET /api/donations
+  G-->>X: 401 Unauthorized
+  end
+  rect rgb(253,240,230)
+  Note over X,M4: Mauvais rôle (CITOYEN)
+  X->>G: POST /api/donations + jeton
+  G->>G: signature et expiration valides
+  G->>M4: requête + jeton
+  M4->>M4: @PreAuthorize ASSOCIATION ou ADMIN
+  M4-->>X: 403 Forbidden
+  end
+  rect rgb(230,240,233)
+  Note over X,M1: MS01 arrêté
+  X->>G: POST /api/donations + jeton ASSOCIATION
+  G->>M4: requête + jeton
+  M4-xM1: OpenFeign, délai de connexion 2 s
+  M4->>M4: FeignException, rien n'est enregistré
+  M4-->>X: 503 Service Unavailable, message clair
+  end
