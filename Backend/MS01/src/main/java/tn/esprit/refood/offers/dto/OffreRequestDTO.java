@@ -1,5 +1,6 @@
 package tn.esprit.refood.offers.dto;
 
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,6 +32,12 @@ public class OffreRequestDTO {
     private String statutOffre; // DISPONIBLE, RESERVEE, EXPIREE, ANNULEE
 
     private Long categorieId;
+
+    @Size(max = 500, message = "L'adresse de l'image est trop longue")
+    private String urlImage;
+
+    public String getUrlImage() { return urlImage; }
+    public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
 
     public OffreRequestDTO() {
     }

@@ -10,6 +10,8 @@ import java.util.List;
 
 public interface ArticleRepository extends JpaRepository<Article, Long> {
 
+    boolean existsByTitre(String titre);
+
     boolean existsByCategorieId(Long categorieId);
 
     @Query("""

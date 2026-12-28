@@ -1,6 +1,7 @@
 package tn.esprit.refood.donations.controller;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import tn.esprit.refood.donations.service.ImpactService;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.service.AssociationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,6 +22,7 @@ import java.util.List;
 public class AssociationController {
 
     private final AssociationService service;
+    private final ImpactService impactService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -36,6 +38,18 @@ public class AssociationController {
     @Operation(summary = "Lister les associations")
     public List<AssociationResponse> findAll() {
         return service.findAll();
+    }
+
+    @GetMapping("/annuaire")
+    @Operation(summary = "Annuaire public des associations vérifiées")
+    public List<AnnuaireResponse> annuaire() {
+        return service.annuaire();
+    }
+
+    @GetMapping("/{id}/impact")
+    @Operation(summary = "Bilan d'impact d'une association", description = "Dons reçus, quantité sauvée et estimation du CO2 évité")
+    public ImpactResponse impact(@PathVariable Long id) {
+        return impactService.calculer(id);
     }
 
     @GetMapping("/{id}")

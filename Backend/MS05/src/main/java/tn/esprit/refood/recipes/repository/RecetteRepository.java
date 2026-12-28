@@ -8,6 +8,9 @@ import java.util.List;
 
 public interface RecetteRepository extends JpaRepository<Recette, Long> {
 
+    boolean existsByTitre(String titre);
+
+
     List<Recette> findByTitreContainingIgnoreCase(String titre);
 
     List<Recette> findByDifficulte(Difficulte difficulte);

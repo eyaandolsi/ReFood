@@ -1,0 +1,20 @@
+# Version courte pour KillerCoda (machine gratuite : 1,9 Go) : Eureka, RabbitMQ et MS03 depuis Docker Hub
+#   apt-get update && apt-get install -y docker-compose-v2
+#   docker compose -f docker-compose.killercoda.yml up -d      puis menu Traffic / Ports : 8761 et 8083
+services:
+  eureka-server:
+    image: ray3n68/refood-eureka-server:1.0
+    environment: { JAVA_TOOL_OPTIONS: "-Xmx144m -XX:+UseSerialGC" }
+    ports: ["8761:8761"]
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports: ["15672:15672"]
+  ms03-events:
+    image: ray3n68/refood-ms03-events:1.0
+    restart: on-failure
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      SPRING_RABBITMQ_HOST: rabbitmq
+    ports: ["8083:8083"]
+    depends_on: [eureka-server, rabbitmq]

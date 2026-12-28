@@ -5,6 +5,7 @@ import tn.esprit.refood.articles.dto.ArticleResponse;
 import tn.esprit.refood.articles.entity.Article;
 import tn.esprit.refood.articles.entity.Categorie;
 import tn.esprit.refood.articles.entity.StatutArticle;
+import tn.esprit.refood.articles.exception.BadRequestException;
 import tn.esprit.refood.articles.exception.ConflictException;
 import tn.esprit.refood.articles.exception.ResourceNotFoundException;
 import tn.esprit.refood.articles.repository.ArticleLikeRepository;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -83,7 +85,25 @@ public class ArticleService {
         articleRepository.delete(a);
     }
 
+    /** Articles publiés les plus aimés ; à égalité, le plus récent passe devant. */
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> populaires(int limite) {
+        if (limite < 1 || limite > 20) {
+            throw new BadRequestException("La limite doit être comprise entre 1 et 20");
+        }
+        return search(StatutArticle.PUBLIE, null).stream() // déjà triés du plus récent au plus ancien
+                .sorted(Comparator.comparingLong(ArticleResponse::nbLikes).reversed())
+                .limit(limite).toList();
+    }
+
     // ---------- utilitaires ----------
+
+    /** Temps de lecture en minutes, à 200 mots par minute (1 minute au minimum). */
+    static int tempsLecture(String contenu) {
+        int mots = contenu.trim().split("\\s+").length;
+        return Math.max(1, Math.round(mots / 200f));
+    }
+
 
     private Article getOrThrow(Long id) {
         return articleRepository.findById(id)
@@ -105,6 +125,7 @@ public class ArticleService {
                 a.getCategorie().getId(), a.getCategorie().getNom(),
                 a.getCreeLe(), a.getModifieLe(),
                 likeRepository.countByArticleId(a.getId()),
-                commentaireRepository.countByArticleId(a.getId()));
+                commentaireRepository.countByArticleId(a.getId()),
+                tempsLecture(a.getContenu()));
     }
 }

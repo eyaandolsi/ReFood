@@ -65,7 +65,8 @@ public class ProduitGardeMangerService {
         if (ing != null && ing.getId() != null) {
             produit.setIngredient(ingredientService.trouver(ing.getId()));
         } else {
-            produit.setIngredient(null);
+            // Sans identifiant, on reconnaît l'ingrédient par son nom : « tomate » correspond à « Tomate »
+            produit.setIngredient(ingredientService.trouverParNom(produit.getNom()));
         }
     }
 }

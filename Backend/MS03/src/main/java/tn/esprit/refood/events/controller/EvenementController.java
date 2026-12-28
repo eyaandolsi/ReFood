@@ -1,10 +1,14 @@
 package tn.esprit.refood.events.controller;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-import tn.esprit.refood.events.domain.Evenement;
-import tn.esprit.refood.events.domain.Inscription;
+import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import tn.esprit.refood.events.domain.StatutEvenement;
 import tn.esprit.refood.events.domain.TypeEvenement;
+import tn.esprit.refood.events.dto.EvenementRequest;
+import tn.esprit.refood.events.dto.EvenementResponse;
+import tn.esprit.refood.events.dto.InscriptionResponse;
 import tn.esprit.refood.events.service.EvenementService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +28,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/events")
+@Tag(name = "Événements", description = "Événements solidaires et inscriptions")
 public class EvenementController {
     private final EvenementService service;
 
@@ -34,26 +39,26 @@ public class EvenementController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public Evenement create(@RequestBody Evenement evenement) {
-        return service.create(evenement);
+    public EvenementResponse create(@Valid @RequestBody EvenementRequest request) {
+        return EvenementResponse.from(service.create(request.toEntity()));
     }
 
     @GetMapping
-    public List<Evenement> findAll(
+    public List<EvenementResponse> findAll(
             @RequestParam(required = false) TypeEvenement type,
             @RequestParam(required = false) StatutEvenement statut) {
-        return service.findAll(type, statut);
+        return service.findAll(type, statut).stream().map(EvenementResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Evenement findById(@PathVariable Long id) {
-        return service.findById(id);
+    public EvenementResponse findById(@PathVariable Long id) {
+        return EvenementResponse.from(service.findById(id));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public Evenement update(@PathVariable Long id, @RequestBody Evenement evenement) {
-        return service.update(id, evenement);
+    public EvenementResponse update(@PathVariable Long id, @Valid @RequestBody EvenementRequest request) {
+        return EvenementResponse.from(service.update(id, request.toEntity()));
     }
 
     @DeleteMapping("/{id}")
@@ -65,31 +70,37 @@ public class EvenementController {
 
     @PatchMapping("/{id}/publish")
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public Evenement publier(@PathVariable Long id) {
-        return service.publier(id);
+    public EvenementResponse publier(@PathVariable Long id) {
+        return EvenementResponse.from(service.publier(id));
     }
 
     @PatchMapping("/{id}/cancel")
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public Evenement annuler(@PathVariable Long id) {
-        return service.annuler(id);
+    public EvenementResponse annuler(@PathVariable Long id) {
+        return EvenementResponse.from(service.annuler(id));
     }
 
     @PatchMapping("/{id}/close")
     @PreAuthorize("hasAnyRole('ASSOCIATION','ADMIN')")
-    public Evenement cloturer(@PathVariable Long id) {
-        return service.cloturer(id);
+    public EvenementResponse cloturer(@PathVariable Long id) {
+        return EvenementResponse.from(service.cloturer(id));
     }
 
     @PostMapping("/{id}/registrations")
     @ResponseStatus(HttpStatus.CREATED)
-    public Inscription inscrire(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public InscriptionResponse inscrire(@PathVariable Long id, @RequestBody Map<String, String> body) {
         String participantId = body.get("participantId");
         if (participantId == null || participantId.isBlank()) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "participantId est obligatoire");
         }
-        return service.inscrire(id, participantId);
+        return InscriptionResponse.from(service.inscrire(id, participantId));
+    }
+
+    @GetMapping("/{id}/liste-attente")
+    @Operation(summary = "Liste d'attente", description = "Participants en attente d'une place, dans l'ordre d'arrivée")
+    public List<InscriptionResponse> listeAttente(@PathVariable Long id) {
+        return service.listeAttente(id);
     }
 
     @DeleteMapping("/{id}/registrations/me")

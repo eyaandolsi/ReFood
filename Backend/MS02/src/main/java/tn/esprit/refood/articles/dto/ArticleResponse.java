@@ -16,5 +16,6 @@ public record ArticleResponse(
         LocalDateTime creeLe,
         LocalDateTime modifieLe,
         long nbLikes,
-        long nbCommentaires) {
+        long nbCommentaires,
+        int tempsLecture) {
 }

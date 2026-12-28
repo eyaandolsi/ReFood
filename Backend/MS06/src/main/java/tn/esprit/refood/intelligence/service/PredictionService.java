@@ -1,5 +1,6 @@
 package tn.esprit.refood.intelligence.service;
 
+import tn.esprit.refood.intelligence.dto.SemaineDTO;
 import tn.esprit.refood.intelligence.entity.SurplusPrediction;
 
 import java.time.LocalDate;
@@ -31,6 +32,16 @@ public interface PredictionService {
      * Récupérer les prédictions fiables (confidence >= 0.7).
      */
     List<SurplusPrediction> getReliablePredictions();
+
+    /**
+     * Quantités proposées par un commerçant sur les dernières semaines, par catégorie.
+     */
+    List<SemaineDTO> getHistorique(String merchantId);
+
+    /**
+     * Prédictions dont le surplus prévu est élevé, la plus importante en premier.
+     */
+    List<SurplusPrediction> getAlertes(String merchantId);
 
     /**
      * Lancer une analyse complète et générer de nouvelles prédictions.

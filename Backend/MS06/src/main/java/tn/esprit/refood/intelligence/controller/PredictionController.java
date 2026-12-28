@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.refood.intelligence.dto.SemaineDTO;
 import tn.esprit.refood.intelligence.entity.SurplusPrediction;
 import tn.esprit.refood.intelligence.service.PredictionService;
 
@@ -46,7 +47,8 @@ public class PredictionController {
         // Vérifier si une prédiction existe déjà
         Optional<SurplusPrediction> existing = predictionService.getLatestPrediction(merchantId, category);
 
-        if (existing.isPresent() && existing.get().getForDate().equals(targetDate)) {
+        if (existing.isPresent() && targetDate.equals(existing.get().getForDate())
+                && existing.get().getExplication() != null) {
             return ResponseEntity.ok(existing.get());
         }
 
@@ -67,6 +69,28 @@ public class PredictionController {
 
         List<SurplusPrediction> predictions = predictionService.getPredictionsByMerchant(merchantId);
         return ResponseEntity.ok(predictions);
+    }
+
+    /**
+     * GET /predictions/surplus/alertes?merchantId=xxx
+     * Catégories pour lesquelles un surplus élevé est prévu.
+     */
+    @GetMapping("/surplus/alertes")
+    @Operation(summary = "Alertes de surplus élevé")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
+    public List<SurplusPrediction> getAlertes(@RequestParam String merchantId) {
+        return predictionService.getAlertes(merchantId);
+    }
+
+    /**
+     * GET /predictions/historique?merchantId=xxx
+     * Quantités proposées chaque semaine : sert au graphique du tableau de bord.
+     */
+    @GetMapping("/historique")
+    @Operation(summary = "Historique hebdomadaire d'un commerçant")
+    @PreAuthorize("hasAnyRole('COMMERCANT','ADMIN')")
+    public List<SemaineDTO> getHistorique(@RequestParam String merchantId) {
+        return predictionService.getHistorique(merchantId);
     }
 
     /**

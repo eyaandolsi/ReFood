@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor A as Association
+  actor C as Citoyen
+  participant G as API Gateway
+  participant M3 as MS03 Événements
+  participant M4 as MS04 Associations
+  participant R as RabbitMQ
+  participant M6 as MS06 Intelligence
+  A->>G: POST /api/events + jeton ASSOCIATION
+  G->>M3: lb://ms03-events
+  M3->>M4: OpenFeign GET /associations/{id} + jeton relayé
+  alt association vérifiée
+    M4-->>M3: verifiee = true
+    M3-->>A: 201 Created (BROUILLON)
+    M3-)R: event.created
+    R-)M6: historique MongoDB
+  else non vérifiée / inconnue / MS04 arrêté
+    M3-->>A: 409 / 404 / 503 (Problem Details)
+  end
+  A->>G: PATCH /api/events/{id}/publish
+  G->>M3: lb://ms03-events
+  M3-->>A: 200 OK (OUVERT)
+  M3-)R: event.status.changed
+  C->>G: POST /api/events/{id}/registrations + jeton
+  G->>M3: lb://ms03-events
+  M3-->>C: 201 Created (INSCRIT, ou EN_ATTENTE si complet)

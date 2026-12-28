@@ -53,6 +53,16 @@ public class SurplusPrediction {
     private LocalDateTime generatedAt;
 
     /**
+     * Phrase simple qui explique d'où vient la prédiction
+     */
+    private String explication;
+
+    /**
+     * Vrai si le surplus prévu est élevé : il faut prévenir les associations à l'avance
+     */
+    private boolean alerte;
+
+    /**
      * Méthode métier : prédiction fiable si confidence >= 0.7
      */
     public boolean isReliable() {

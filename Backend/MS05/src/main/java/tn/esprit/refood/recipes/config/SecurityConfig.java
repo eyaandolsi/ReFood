@@ -29,8 +29,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        // mêmes routes publiques que dans la Gateway : à adapter
-                        .requestMatchers(HttpMethod.GET, "/recettes/recommandations").authenticated()
+                        // mêmes routes publiques que dans la Gateway
+                        .requestMatchers(HttpMethod.GET, "/recettes/recommandations", "/recettes/*/liste-courses").authenticated()
                         .requestMatchers(HttpMethod.GET, "/recettes/**", "/ingredients/**").permitAll()
                         .anyRequest().authenticated()
                 )

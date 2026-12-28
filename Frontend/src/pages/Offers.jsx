@@ -1,76 +1,82 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { offersApi, donationsApi } from '../api'
-import { useApi, asList, run, State, Badge, Form, PageHead, toIso, fmt } from '../components/ui.jsx'
+import { useApi, asList, run, State, Form, PageHead, toIso, confirmer, demander, toast, CHAMP_PHOTO } from '../components/ui.jsx'
+import { CarteOffre } from '../components/Cartes.jsx'
 import { TYPES_OFFRE } from '../constants.js'
 import { hasRole, isLoggedIn, login, username } from '../auth.js'
 import { useMyAssociation } from '../hooks.js'
 
 export default function Offers() {
-  const { data, loading, error, reload } = useApi(offersApi.list, [])
+  const offres = useApi(offersApi.list, [])
   const cats = useApi(offersApi.categories, [])
   const isMerchant = hasRole('COMMERCANT', 'ADMIN')
   const isAssoc = hasRole('ASSOCIATION')
-  const assoc = useMyAssociation(isAssoc)
-  const [q, setQ] = useState('')
-  const [type, setType] = useState('')
+  const my = useMyAssociation(isAssoc)
+  const [params, setParams] = useSearchParams() // les filtres sont dans l'adresse : le lien peut être partagé
   const [open, setOpen] = useState(false)
-  const [mineOnly, setMineOnly] = useState(false)
+  const filtre = (cle) => params.get(cle) || ''
+  const setFiltre = (cle, val) => { const p = new URLSearchParams(params); if (val) p.set(cle, val); else p.delete(cle); setParams(p, { replace: true }) }
 
-  const all = asList(data)
-  const hasOwner = all.some((o) => o.commercantId) // disponible quand le backend renvoie commercantId
-  const items = all.filter((o) => o.titre?.toLowerCase().includes(q.toLowerCase())
-    && (!type || o.typeOffre === type)
-    && (!mineOnly || o.commercantId === username()))
+  const q = filtre('q').toLowerCase()
+  const items = asList(offres.data).filter((o) => (`${o.titre} ${o.description}`.toLowerCase().includes(q))
+    && (!filtre('type') || o.typeOffre === filtre('type'))
+    && (!filtre('categorie') || String(o.categorie?.id) === filtre('categorie'))
+    && (!filtre('vite') || o.aSauverVite)
+    && (filtre('toutes') || o.statutOffre === 'DISPONIBLE')
+    && (!filtre('miennes') || o.commercantId === username()))
+    .sort((a, b) => new Date(a.dateExpiration ?? '2999-01-01') - new Date(b.dateExpiration ?? '2999-01-01'))
 
-  const requestDon = (o) => {
-    if (!assoc.assocId) return alert("Choisissez d'abord votre association dans la page « Besoins & dons ».")
-    const quantite = Number(window.prompt(`Quantité demandée (disponible : ${o.quantite})`, '1'))
-    if (!quantite) return
-    run(donationsApi.create({ offreId: o.id, associationId: assoc.assocId, quantite }), () => alert('Demande de don envoyée'))
+  const demanderDon = async (o) => {
+    if (!my.assocId) return toast("Choisissez d'abord votre association dans « Besoins & dons ».", 'erreur')
+    const d = await demander(`Demander « ${o.titre} »`, [{ name: 'quantite', label: `Quantité (${o.quantite} disponibles)`, type: 'number', min: 1, valeur: 1, required: true }], 'Envoyer la demande')
+    if (d) run(donationsApi.create({ offreId: o.id, associationId: my.assocId, quantite: +d.quantite }), offres.reload, 'Demande envoyée au commerçant')
+    return undefined
   }
-  const remove = (o) => { if (window.confirm(`Supprimer l'offre « ${o.titre} » ?`)) run(offersApi.remove(o.id), reload) }
+  const supprimer = async (o) => { if (await confirmer(`Supprimer l'offre « ${o.titre} » ?`, 'Supprimer')) run(offersApi.remove(o.id), offres.reload, 'Offre supprimée') }
+  const publier = (d) => run(offersApi.create({
+    titre: d.titre, description: d.description, quantite: +d.quantite, dateExpiration: toIso(d.dateExpiration), urlImage: d.urlImage || null,
+    typeOffre: d.typeOffre, statutOffre: 'DISPONIBLE', categorieId: d.categorieId ? +d.categorieId : null,
+  }), () => { setOpen(false); offres.reload() }, 'Offre publiée')
+  const Case = ({ cle, children }) => <label className="case"><input type="checkbox" checked={!!filtre(cle)} onChange={(e) => setFiltre(cle, e.target.checked ? '1' : '')} />{children}</label>
 
   return (
     <>
-      <PageHead title="Offres disponibles">
-        {isMerchant && <button className="btn" onClick={() => setOpen(!open)}>+ Publier une offre</button>}
+      <PageHead title="Offres" sousTitre="Les plus urgentes en premier">
+        {isMerchant && <button className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Publier une offre'}</button>}
       </PageHead>
       {open && isMerchant && (
-        <div className="card"><Form submit="Publier" onSubmit={(d) => run(offersApi.create({
-          titre: d.titre, description: d.description, quantite: +d.quantite, dateExpiration: toIso(d.dateExpiration),
-          typeOffre: d.typeOffre, statutOffre: 'DISPONIBLE', categorieId: d.categorieId ? +d.categorieId : null,
-        }), () => { setOpen(false); reload() })}
+        <div className="panneau"><h2>Nouvelle offre</h2><Form submit="Publier" onSubmit={publier}
           fields={[
             { name: 'titre', label: 'Titre', required: true },
-            { name: 'description', label: 'Description', type: 'textarea', required: true },
-            { name: 'quantite', label: 'Quantité', type: 'number', min: 0, required: true },
+            { name: 'quantite', label: 'Quantité', type: 'number', min: 1, required: true },
             { name: 'dateExpiration', label: "Date d'expiration", type: 'datetime-local', required: true },
             { name: 'typeOffre', label: 'Type', options: Object.keys(TYPES_OFFRE).map((k) => ({ value: k, label: TYPES_OFFRE[k] })), required: true },
             { name: 'categorieId', label: 'Catégorie', options: asList(cats.data).map((c) => ({ value: c.id, label: c.nom })) },
+            CHAMP_PHOTO,
+            { name: 'description', label: 'Description (255 caractères maximum)', type: 'textarea', max: 255, required: true },
           ]} /></div>
       )}
-      <div className="row">
-        <input aria-label="Rechercher" placeholder="Rechercher une offre" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">Gratuite et payante</option>
-          {Object.entries(TYPES_OFFRE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        {isMerchant && hasOwner && <label><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Mes offres uniquement</label>}
+      <div className="filtres">
+        <input type="search" aria-label="Rechercher une offre" placeholder="Rechercher" value={filtre('q')} onChange={(e) => setFiltre('q', e.target.value)} />
+        <select aria-label="Catégorie" value={filtre('categorie')} onChange={(e) => setFiltre('categorie', e.target.value)}>
+          <option value="">Toutes les catégories</option>{asList(cats.data).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}</select>
+        <select aria-label="Type" value={filtre('type')} onChange={(e) => setFiltre('type', e.target.value)}>
+          <option value="">Gratuites et payantes</option>{Object.entries(TYPES_OFFRE).map(([k, l]) => <option key={k} value={k}>{l}s</option>)}</select>
+        <Case cle="vite">À sauver vite</Case>
+        <Case cle="toutes">Avec réservées et expirées</Case>
+        {isMerchant && <Case cle="miennes">Mes offres</Case>}
       </div>
-      <State loading={loading} error={error} empty={!items.length}>
-        <div className="grid">{items.map((o) => (
-          <div className="card" key={o.id}>
-            <div className="row"><Badge value={o.statutOffre} /><Badge label={TYPES_OFFRE[o.typeOffre]} value={o.typeOffre} />{o.categorie?.nom && <span className="pill">{o.categorie.nom}</span>}</div>
-            <h3>{o.titre}</h3><p>{o.description}</p>
-            <p>Quantité : {o.quantite} · expire le {fmt(o.dateExpiration)}</p>
-            <div className="row">
-              {isAssoc && o.typeOffre === 'OFFRE_GRATUITE' && o.statutOffre === 'DISPONIBLE' && (
-                <button className="btn alt" onClick={() => requestDon(o)}>Demander ce don</button>)}
-              {!isLoggedIn() && o.typeOffre === 'OFFRE_GRATUITE' && o.statutOffre === 'DISPONIBLE' && (
-                <button className="btn alt" onClick={login}>Se connecter pour demander</button>)}
-              {isMerchant && <button className="btn alt" onClick={() => remove(o)}>Supprimer</button>}
-            </div>
-          </div>))}</div>
+      <State {...offres} empty={!items.length} vide="Aucune offre ne correspond à votre recherche.">
+        <div className="grid">{items.map((o) => {
+          const aDonner = o.typeOffre === 'OFFRE_GRATUITE' && o.statutOffre === 'DISPONIBLE'
+          return (
+            <CarteOffre key={o.id} o={o}>
+              {isAssoc && aDonner && <button className="btn petit" onClick={() => demanderDon(o)}>Demander ce don</button>}
+              {!isLoggedIn() && aDonner && <button className="btn alt petit" onClick={login}>Se connecter pour demander</button>}
+              {isMerchant && (hasRole('ADMIN') || o.commercantId === username()) && <button className="lien danger" onClick={() => supprimer(o)}>Supprimer</button>}
+            </CarteOffre>)
+        })}</div>
       </State>
     </>
   )

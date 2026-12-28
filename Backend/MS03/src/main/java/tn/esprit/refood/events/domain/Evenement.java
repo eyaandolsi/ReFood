@@ -1,6 +1,7 @@
 package tn.esprit.refood.events.domain;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -11,6 +12,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.validation.constraints.Min;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Entity
@@ -38,6 +40,9 @@ public class Evenement {
     private StatutEvenement statut = StatutEvenement.BROUILLON;
 
     private String organisateurId;
+    /** Photo affichée sur le site (facultative). */
+    @Column(length = 500)
+    private String urlImage;
 
     @OneToMany(mappedBy = "evenement", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Inscription> inscriptions = new ArrayList<>();
@@ -68,11 +73,36 @@ public class Evenement {
         }
     }
 
+    /** Nombre de places encore libres. */
+    public int placesRestantes() {
+        long occupees = inscriptions.stream().filter(i -> i.getStatut() == StatutInscription.INSCRIT).count();
+        return (int) Math.max(0, capacite - occupees);
+    }
+
+    /** Participants en attente, dans l'ordre d'arrivée. */
+    public List<Inscription> listeAttente() {
+        return inscriptions.stream()
+                .filter(i -> i.getStatut() == StatutInscription.EN_ATTENTE)
+                .sorted(Comparator.comparing(Inscription::getDateInscription))
+                .toList();
+    }
+
+    /** Une place vient de se libérer : elle est donnée au premier de la liste d'attente. */
+    public void attribuerPlacesLibres() {
+        listeAttente().stream().limit(placesRestantes()).forEach(Inscription::confirmer);
+        if (statut == StatutEvenement.COMPLET && placesRestantes() > 0) {
+            statut = StatutEvenement.OUVERT;
+        }
+        actualiserStatutCapacite();
+    }
+
     public void addInscription(Inscription inscription) {
         inscriptions.add(inscription);
         inscription.setEvenement(this);
     }
 
+    public String getUrlImage() { return urlImage; }
+    public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getTitre() { return titre; }

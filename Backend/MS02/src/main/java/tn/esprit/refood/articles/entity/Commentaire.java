@@ -37,6 +37,8 @@ public class Commentaire {
 
     @PrePersist
     void onCreate() {
-        creeLe = LocalDateTime.now();
+        if (creeLe == null) {
+            creeLe = LocalDateTime.now();
+        }
     }
 }

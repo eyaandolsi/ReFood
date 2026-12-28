@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { donationsApi } from '../api'
-import { useApi, asList, run, State, Badge, Form, PageHead, toIso, fmt } from '../components/ui.jsx'
+import { donationsApi, offersApi } from '../api'
+import { useApi, asList, run, State, Badge, Form, PageHead, Photo, toIso, fmt, fmtJour, confirmer, demander, toast } from '../components/ui.jsx'
 import { URGENCES } from '../constants.js'
 import { hasRole } from '../auth.js'
 import { useMyAssociation } from '../hooks.js'
@@ -11,14 +11,18 @@ export default function Donations() {
   const isAdmin = hasRole('ADMIN')
   const onlyAssoc = hasRole('ASSOCIATION') && !isAdmin
   const my = useMyAssociation(true)
-  const [planning, setPlanning] = useState(null)
 
   // Une association ne voit que ses dons et ses besoins ; commerçant et admin voient tout
   const ready = !onlyAssoc || !!my.assocId
   const params = onlyAssoc ? { associationId: my.assocId } : undefined
   const dons = useApi(() => donationsApi.list(params), [my.assocId, onlyAssoc], ready)
   const needs = useApi(() => donationsApi.needs(params), [my.assocId, onlyAssoc], ready)
-  const list = asList(dons.data)
+  const offres = asList(useApi(offersApi.list, []).data)
+  const offre = (id) => offres.find((o) => o.id === id)
+  const [statut, setStatut] = useState('')
+  // Les demandes à traiter d'abord, puis les plus récentes
+  const list = asList(dons.data).filter((d) => !statut || d.statut === statut)
+    .sort((a, b) => (b.statut === 'DEMANDE') - (a.statut === 'DEMANDE') || new Date(b.dateDemande) - new Date(a.dateDemande))
   const assocName = (id) => my.associations.find((a) => a.id === id)?.nom ?? `association ${id}`
 
   const actionsFor = (d) => {
@@ -34,17 +38,19 @@ export default function Donations() {
     if (['DEMANDE', 'ACCEPTE', 'PLANIFIE'].includes(d.statut)) out.push(['cancel', 'Annuler'])
     return out
   }
-  const doAction = (d, a) => {
-    if (a === 'accept') return run(donationsApi.accept(d.id), dons.reload)
+  const doAction = async (d, a) => {
+    if (a === 'accept') return run(donationsApi.accept(d.id), dons.reload, 'Don accepté, le stock est réservé')
     if (a === 'refuse') {
-      const motif = window.prompt('Motif du refus')
-      return motif ? run(donationsApi.refuse(d.id, motif), dons.reload) : undefined
+      const v = await demander('Refuser ce don', [{ name: 'motif', label: 'Motif du refus', type: 'textarea', max: 255, required: true }], 'Refuser')
+      return v && run(donationsApi.refuse(d.id, v.motif), dons.reload, 'Don refusé')
     }
-    if (a === 'plan') return setPlanning(planning === d.id ? null : d.id)
-    if (a === 'confirm') return run(donationsApi.confirmSlot(d.id), dons.reload)
-    if (a === 'receive') return run(donationsApi.receive(d.id), dons.reload)
-    if (a === 'cancel') return window.confirm('Annuler ce don ?') ? run(donationsApi.cancel(d.id), dons.reload) : undefined
-    return undefined
+    if (a === 'plan') {
+      const v = await demander('Planifier le retrait', [{ name: 'dateDebut', label: 'Début', type: 'datetime-local', required: true }, { name: 'dateFin', label: 'Fin', type: 'datetime-local', required: true }], 'Planifier')
+      return v && run(donationsApi.plan(d.id, toIso(v.dateDebut), toIso(v.dateFin)), dons.reload, 'Créneau proposé')
+    }
+    if (a === 'confirm') return run(donationsApi.confirmSlot(d.id), dons.reload, 'Créneau confirmé')
+    if (a === 'receive') return run(donationsApi.receive(d.id), dons.reload, 'Don marqué comme reçu')
+    return await confirmer('Annuler ce don ?', 'Annuler le don') && run(donationsApi.cancel(d.id), dons.reload, 'Don annulé')
   }
 
   const needFields = [
@@ -56,70 +62,67 @@ export default function Donations() {
   ]
   const submitNeed = (d) => {
     const associationId = Number(d.associationId || my.assocId)
-    if (!associationId) return alert("Choisissez d'abord votre association.")
-    run(donationsApi.createNeed({ associationId, categorie: d.categorie, quantite: +d.quantite, urgence: d.urgence, dateLimite: d.dateLimite || null }), needs.reload)
+    if (!associationId) return toast("Choisissez d'abord votre association.", 'erreur')
+    run(donationsApi.createNeed({ associationId, categorie: d.categorie, quantite: +d.quantite, urgence: d.urgence, dateLimite: d.dateLimite || null }), needs.reload, 'Besoin déclaré')
   }
+
+  const BOUTONS = { accept: 'btn petit', plan: 'btn petit', confirm: 'btn petit', receive: 'btn petit' } // les autres sont de simples liens
 
   return (
     <>
-      <PageHead title={onlyAssoc ? 'Besoins & dons' : 'Suivi des dons'} />
+      <PageHead title={onlyAssoc ? 'Besoins et dons' : 'Suivi des dons'} sousTitre={onlyAssoc ? 'Demandez un don depuis les offres gratuites, puis suivez-le ici' : 'Acceptez les demandes et fixez les créneaux de retrait'} />
 
       {hasRole('ASSOCIATION') && (
-        <div className="card">
-          <h3>Mon association</h3>
-          {my.locked ? <p>Association : <b>{assocName(my.assocId)}</b></p> : (
-            <div className="row">
-              <select aria-label="Mon association" value={my.assocId || ''} onChange={(e) => my.choose(e.target.value)}>
-                <option value="">Choisir mon association…</option>
-                {my.associations.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
-              </select>
-              {!my.assocId && <span className="muted">Choisissez votre association, ou créez-la ci-dessous.</span>}
-            </div>)}
-          <details><summary>Créer une nouvelle association</summary>
-            <Form submit="Créer" onSubmit={(d) => run(donationsApi.createAssociation(d), (r) => { my.reload(); my.choose(String(r.data.id)) })}
+        <section className="panneau">
+          <h2>Mon association</h2>
+          {my.locked ? <p>{my.assoc.nom} <Badge value={my.assoc.verifiee ? 'ACCEPTE' : 'DEMANDE'} label={my.assoc.verifiee ? 'Vérifiée' : 'En attente de vérification'} /></p> : (
+            <select aria-label="Mon association" value={my.assocId || ''} onChange={(e) => my.choose(e.target.value)}>
+              <option value="">Choisir mon association…</option>
+              {my.choix.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
+            </select>)}
+          <details><summary>Créer une autre association</summary>
+            <Form submit="Créer" onSubmit={(d) => run(donationsApi.createAssociation(d), (r) => { my.reload(); my.choose(String(r.data.id)) }, "Association créée. L'administrateur doit la vérifier avant votre première demande.")}
               fields={[{ name: 'nom', label: 'Nom', required: true }, { name: 'adresse', label: 'Adresse' }, { name: 'telephone', label: 'Téléphone' }]} />
           </details>
-        </div>
+        </section>
       )}
 
-      <h2>Dons</h2>
+      <div className="titre-sec"><h2>Dons</h2>
+        <select aria-label="Filtrer par statut" value={statut} onChange={(e) => setStatut(e.target.value)}><option value="">Tous les statuts</option>
+          {[['DEMANDE', 'À traiter'], ['ACCEPTE', 'Acceptés'], ['PLANIFIE', 'Planifiés'], ['RECU', 'Reçus'], ['REFUSE', 'Refusés'], ['ANNULE', 'Annulés']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       {!ready ? <p className="muted">Choisissez votre association pour voir vos dons.</p> : (
-        <State loading={dons.loading} error={dons.error} empty={!list.length}>
-          <div className="grid">{list.map((d) => (
-            <div className="card" key={d.id}>
-              <Badge value={d.statut} /><h3>Don n°{d.id} · offre {d.offreId}</h3>
-              <p>{assocName(d.associationId)} · quantité : {d.quantite}</p>
-              {d.motifRefus && <p>Motif de refus : {d.motifRefus}</p>}
-              {d.creneau && <p>Retrait : {fmt(d.creneau.dateDebut)} → {fmt(d.creneau.dateFin)} {d.creneau.confirme ? '(confirmé)' : '(à confirmer)'}</p>}
-              <div className="row">{actionsFor(d).map(([a, label]) => (
-                <button key={a} className="btn alt" onClick={() => doAction(d, a)}>{label}</button>))}</div>
-              {planning === d.id && (
-                <Form submit="Planifier" onSubmit={(v) => run(donationsApi.plan(d.id, toIso(v.dateDebut), toIso(v.dateFin)), () => { setPlanning(null); dons.reload() })}
-                  fields={[{ name: 'dateDebut', label: 'Début du retrait', type: 'datetime-local', required: true }, { name: 'dateFin', label: 'Fin du retrait', type: 'datetime-local', required: true }]} />)}
-            </div>))}</div>
+        <State {...dons} empty={!list.length} vide="Aucun don dans cette liste.">
+          <ul className="dons">{list.map((d) => (
+            <li key={d.id}>
+              <div className="vignette"><Photo src={offre(d.offreId)?.urlImage} /></div>
+              <div className="don-texte"><h3>{offre(d.offreId)?.titre ?? `Offre n° ${d.offreId}`}</h3>
+                <p>{d.quantite} unités pour {assocName(d.associationId)}, demandées le {fmtJour(d.dateDemande)}</p>
+                {d.motifRefus && <p>Motif du refus : {d.motifRefus}</p>}
+                {d.creneau && <p>Retrait {fmt(d.creneau.dateDebut)} {d.creneau.confirme ? '(confirmé)' : '(à confirmer)'}</p>}</div>
+              <Badge value={d.statut} />
+              <div className="row">{actionsFor(d).map(([a, label]) => <button key={a} className={BOUTONS[a] ?? 'lien danger'} onClick={() => doAction(d, a)}>{label}</button>)}</div>
+            </li>))}</ul>
         </State>)}
-
-      <h2>Associations</h2>
-      <State loading={false} error={null} empty={!my.associations.length}>
-        <div className="grid">{my.associations.map((a) => (
-          <div className="card" key={a.id}>
-            <h3>{a.nom}</h3><p>{a.adresse} · {a.telephone}</p>
-            {a.verifiee ? <Badge value="ACCEPTE" label="Vérifiée" /> : <Badge value="DEMANDE" label="Non vérifiée" />}
-            {isAdmin && !a.verifiee && <button className="btn alt" onClick={() => run(donationsApi.verifyAssociation(a.id), my.reload)}>Vérifier</button>}
-          </div>))}</div>
-      </State>
 
       <h2>Besoins déclarés</h2>
-      {assocRole && <div className="card"><Form submit="Déclarer" onSubmit={submitNeed} fields={needFields} /></div>}
+      {assocRole && <details className="panneau"><summary>Déclarer un besoin</summary><Form submit="Déclarer" onSubmit={submitNeed} fields={needFields} /></details>}
       {ready && (
-        <State loading={needs.loading} error={needs.error} empty={!asList(needs.data).length}>
-          <div className="grid">{asList(needs.data).map((n) => (
-            <div className="card" key={n.id}>
-              <Badge value={n.urgence} /><h3>{n.categorie}</h3>
-              <p>{assocName(n.associationId)} · quantité : {n.quantite}</p>
-              {n.dateLimite && <p>Avant le {new Date(n.dateLimite).toLocaleDateString('fr-FR')}</p>}
-            </div>))}</div>
+        <State {...needs} empty={!asList(needs.data).length} vide="Aucun besoin déclaré.">
+          <div className="defile"><table><thead><tr><th>Produits</th><th>Quantité</th><th>Association</th><th>Avant le</th><th>Urgence</th></tr></thead><tbody>
+            {asList(needs.data).map((n) => <tr key={n.id}><td>{n.categorie}</td><td>{n.quantite}</td><td>{assocName(n.associationId)}</td><td>{fmtJour(n.dateLimite) || '–'}</td><td><Badge value={n.urgence} /></td></tr>)}
+          </tbody></table></div>
         </State>)}
+
+      {!onlyAssoc && <>
+        <h2>Associations</h2>
+        <State empty={!my.associations.length} vide="Aucune association inscrite.">
+          <div className="grid">{my.associations.map((a) => (
+            <article className="card" key={a.id}><div className="thumb"><Photo src={a.urlImage} /></div>
+              <h3>{a.nom}</h3><p>{a.adresse}</p>
+              <div className="row actions"><Badge value={a.verifiee ? 'ACCEPTE' : 'DEMANDE'} label={a.verifiee ? 'Vérifiée' : 'Non vérifiée'} />
+                {isAdmin && !a.verifiee && <button className="btn petit" onClick={() => run(donationsApi.verifyAssociation(a.id), my.reload, `${a.nom} est vérifiée`)}>Vérifier</button>}</div>
+            </article>))}</div>
+        </State></>}
     </>
   )
 }

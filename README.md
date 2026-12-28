@@ -1,138 +1,137 @@
 # ReFood : Moins de gaspillage, plus de solidarité
 
-> Projet AWD : architecture microservices | Équipe **Five Core** | Classe : `4DASI9`
+> Projet Applications Web Distribuées, architecture microservices | Équipe **Five Core** | Classe `4DASI9` | Version **v2.0** (validation finale)
 
-ReFood est une application web qui connecte les **commerçants** ayant des surplus invendus avec des **clients** (vente de paniers à prix réduit) et des **associations** (dons gratuits), et qui sensibilise au gaspillage alimentaire grâce à des **articles**, des **événements solidaires** et des **recettes anti-gaspillage**.
+ReFood connecte les **commerçants** qui ont des invendus, les **citoyens** et les **associations** : offres gratuites ou payantes, dons, événements solidaires, recettes anti-gaspillage, blog et prévisions de surplus.
 
-> ⚠️ **État du projet : validation intermédiaire (séance 4).** Le projet n'est pas finalisé. Ce dépôt présente la conception, l'organisation et les premières réalisations.
+## Lancer le projet
 
----
+**Prérequis :** Docker Desktop (4 Go de mémoire au minimum, 6 Go conseillés) et Java 17 ou plus. Maven est téléchargé par `mvnw` ; Node n'est pas nécessaire.
 
-## 🎯 Problématique
+```bash
+git clone https://github.com/eyaandolsi/ReFood.git
+cd ReFood/Backend
+./mvnw clean install -DskipTests     # crée un .jar par microservice dans target/
+docker compose up -d --build         # construit les images et lance les conteneurs
+```
 
-Chaque jour, des produits encore consommables sont jetés par les commerces, alors que des consommateurs et des associations ont besoin de produits abordables ou de dons. Les citoyens manquent aussi d'informations et d'occasions pour agir contre le gaspillage.
+Le premier lancement télécharge les dépendances et les images (une dizaine de minutes ou plus selon la connexion). Les services répondent ensuite 1 à 3 minutes après le démarrage.
 
-**Notre solution :** une seule application pour **vendre** des paniers à prix réduit, **donner** les surplus aux associations, et **sensibiliser** (articles, événements solidaires, recettes), avec une couche d'intelligence pour anticiper les surplus.
-
-## 🧑‍🤝‍🧑 Acteurs et fonctionnalités
-
-| Acteur | Fonctionnalités principales |
+| Commande | Effet |
 |---|---|
-| **Commerçant** | Publier et gérer ses offres et son stock, accepter des dons, consulter les prévisions de surplus |
-| **Client** | Consulter les offres, lire et commenter des articles, s'inscrire à des événements, chercher des recettes |
-| **Association** | Déclarer ses besoins, demander un don, confirmer la réception, organiser des événements |
-| **Administrateur** | Gérer les catégories et les recettes, relancer l'analyse |
-| **Tous les utilisateurs** | S'authentifier, rédiger des articles, gérer son garde-manger, sauvegarder des recettes en favori |
-| **Système (IA)** | Prédire les surplus, recommander des associations, alimenter l'historique |
+| `./demarrer.sh` | Lance tout, attend que chaque service réponde et ajoute des données de démonstration si la base est vide |
+| `./publier.sh` | Pousse les images sur Docker Hub (après `docker login`) |
+| `./tester.sh` | Lance puis vérifie tout : Eureka, collection Postman, RabbitMQ, panne d'un service |
+| `docker compose --profile monitoring up -d` (dans `Backend/`) | Ajoute Prometheus et Grafana |
+| `docker compose stop` (dans `Backend/`) | Arrête sans perdre les données |
 
----
+## Adresses
 
-## 🏗️ Architecture
+| Élément | Adresse | Accès |
+|---|---|---|
+| Application | http://localhost:5173 | comptes ci-dessous |
+| API Gateway | http://localhost:9000/api/... | jeton Keycloak |
+| Swagger de tous les services | http://localhost:9000/swagger-ui.html | bouton « Authorize » pour le jeton |
+| Eureka | http://localhost:8761 | |
+| Keycloak | http://localhost:8180 | `admin` / `admin` |
+| RabbitMQ | http://localhost:15672 | `guest` / `guest` |
+| Prometheus / Grafana | http://localhost:9090 / http://localhost:3000 | `admin` / `admin` |
+| MySQL / MongoDB | `localhost:3307` / `localhost:27018` | `refood` / `refood` (MySQL) |
 
+MS01 à MS06 écoutent sur les ports 8081 à 8086. Le front-end n'y accède jamais directement.
 
+## Comptes de test
 
-📄 Les diagrammes complets (architecture, classes, cas d'utilisation) se trouvent dans [`Documentation/Diagrams/`](Documentation/Diagrams/).
+Mot de passe commun : `refood123` (valeurs de test, réservées au développement local).
 
-### Microservices
+| Compte | Rôle | Peut notamment |
+|---|---|---|
+| `adminrefood` | ADMIN | tout, dont catégories, articles, recettes, vérification des associations |
+| `commercant1` | COMMERCANT | gérer des offres, accepter ou refuser un don, vendre une recette, voir les prévisions |
+| `association1` | ASSOCIATION | déclarer un besoin, demander un don, organiser un événement |
+| `citoyen1` | CITOYEN | commander, commenter, s'inscrire, gérer favoris et garde-manger |
 
-| # | Service | Responsabilité | Entités principales | Base | Responsable |
-|---|---|---|---|---|---|
-| MS1 | **Offres et stocks** | Publier et gérer les surplus (offres payantes ou gratuites) et leurs quantités | Offre, Stock, Catégorie | MySQL | Eya Andolsi |
-| MS2 | **Articles et blog** | Espace collaboratif pour créer, publier et consulter des articles sur l'anti-gaspillage, la nutrition, la solidarité et l'écologie | Article, Commentaire, Like, Catégorie | H2 | Mayssa Ferjani |
-| MS3 | **Événements solidaires** | Publier et gérer des événements (collectes, ateliers anti-gaspillage, distributions de repas) et leurs inscriptions | Événement, Inscription | H2 | Rayen Gmati |
-| MS4 | **Dons et associations** | Gérer les besoins des associations et les demandes de dons | Association, Don, Besoin | MySQL | Abrar Abidi |
-| MS5 | **Recettes anti-gaspillage** | Proposer des recettes pour cuisiner les restes et les produits proches de leur date limite, gérer le garde-manger | Recette, Ingrédient, IngrédientRecette, Favori, ProduitGardeManger | MySQL | Aya Chagra |
-| MS6 | **Food Intelligence** *(commun)* | Analyser les historiques, prédire les surplus, recommander des associations | EnregistrementHistorique, PrévisionSurplus, RecommandationAssociation | MongoDB | Toute l'équipe |
+## Architecture
+
+![Architecture finale](Documentation/Diagrams/Architecture%20finale%20v2.0.png)
+
+| Service | Responsabilité | Base | Responsable |
+|---|---|---|---|
+| MS01 `ms01-offers` | Offres, catégories, commandes, paiements | MySQL `refood_offers` | Eya Andolsi |
+| MS02 `ms02-articles` | Articles, commentaires, likes | H2 (volume) | Mayssa Ferjani |
+| MS03 `ms03-events` | Événements et inscriptions | H2 (volume) | Rayen Gmati |
+| MS04 `ms04-donations` | Associations, besoins, dons | MySQL `refood_donations` | Abrar Abidi |
+| MS05 `ms05-recipes` | Recettes, ingrédients, favoris, garde-manger | MySQL `refood_recipes` | Aya Chagra |
+| MS06 `ms06-intelligence` + `ml-service` | Prévisions et recommandations (FastAPI, scikit-learn), service partagé | MongoDB | Toute l'équipe |
 
 ### Communication
 
-- **Synchrone** : REST avec OpenFeign, quand une réponse immédiate est nécessaire.
-  - MS4 vérifie l'offre concernée par un don auprès de MS1 (`offreId`).
-  - MS3 vérifie qu'une association est valide auprès de MS4 (`associationId`).
-- **Asynchrone** : événements RabbitMQ, une fois l'action terminée.
-  - MS1, MS3, MS4 et MS5 publient leurs événements (offre publiée, inscription confirmée, don accepté, recette sauvegardée).
-  - MS6 les consomme pour alimenter son historique, puis produit des prévisions et des recommandations.
+- **Synchrone (OpenFeign, par nom de service via Eureka)**, avec relais du jeton :
+  - MS03 → MS04 : l'association organisatrice existe et est vérifiée ;
+  - MS04 → MS01 : consulter, réserver, libérer une offre ;
+  - MS05 → MS01 : créer une offre à partir d'une recette ;
+  - MS06 → MS04 : lister les associations à recommander.
+- **Asynchrone (RabbitMQ)** : MS01 à MS05 publient leurs événements dans 10 files ; MS06 les consomme et alimente son historique MongoDB.
+- **Panne d'un service** : délai de connexion de 2 s, puis **503** avec un message clair (MS03, MS04, MS05, Gateway). MS06 se replie sur ses données locales.
+
+### Valeur ajoutée de chaque microservice
+
+| Service | Route | Règle |
+|---|---|---|
+| MS01 | `GET /offres/a-sauver?jours=2` | Offres disponibles qui expirent bientôt. Une tâche planifiée passe chaque minute les offres dépassées à `EXPIREE` |
+| MS02 | `GET /articles/populaires?limite=3` | Articles publiés les plus aimés, et temps de lecture calculé à 200 mots par minute |
+| MS03 | `GET /events/{id}/liste-attente` | Événement complet : inscription `EN_ATTENTE`. Au premier désistement, le premier de la liste passe `INSCRIT` |
+| MS04 | `GET /associations/{id}/impact`, `GET /associations/annuaire` (public) | Dons reçus, quantité sauvée et CO2 évité (estimation : 2,5 kg par kg, d'après FAO, *Food Wastage Footprint*, 2013) |
+| MS05 | `GET /recettes/{id}/liste-courses?utilisateurId=…` | Ingrédients absents du garde-manger, et produits à finir vite |
+| MS06 | `GET /predictions/surplus/alertes?merchantId=…`, `GET /predictions/historique?merchantId=…` | Régression linéaire sur 8 semaines, explication en une phrase, alerte si le surplus prévu est élevé |
+
+### Données de démonstration
+
+Au premier démarrage, chaque microservice ajoute ses données (`config/DataInitializer.java`) si elles n'existent pas encore : relancer ne crée pas de doublon. Tout est fictif. L'historique de MS06 porte la marque `demo: true`. Les photos sont libres de droits : voir [`CREDITS.md`](Frontend/public/images/CREDITS.md).
 
 ### Sécurité
 
-- Authentification et autorisation via **Keycloak** (JWT).
-- Le JWT est vérifié à l'**API Gateway**, qui route ensuite les requêtes vers les microservices.
-- Rôles : `COMMERCANT`, `CLIENT`, `ASSOCIATION`, `ADMIN`.
+Keycloak (realm `refood`, client public `refood-frontend`, PKCE) délivre un JWT. La Gateway vérifie le jeton, puis chaque microservice le revérifie et applique les rôles avec `@PreAuthorize`. Sans jeton : **401**. Mauvais rôle : **403**. Les consultations d'offres, d'articles, d'événements et de recettes sont publiques.
 
----
+**Inscription** : bouton « S'inscrire » du site. Le compte est créé dans Keycloak avec le rôle `CITOYEN` (rôle par défaut du realm). Seul l'admin donne `COMMERCANT` ou `ASSOCIATION` (Users > Role mapping).
 
-## 🛠️ Technologies
+**Fermeture de session** ([`auth.js`](Frontend/src/auth.js)) : toutes les 10 secondes, le site demande un nouveau jeton et compare la date du mot de passe avec celle de la connexion. Il se déconnecte si l'admin ferme la session, désactive le compte, ou si le mot de passe a changé. Le jeton d'accès dure 5 minutes : un jeton volé devient vite inutilisable.
 
-| Couche | Technologies |
-|---|---|
-| Frontend | React |
-| Backend | Java, Spring Boot, Maven |
-| Infrastructure | Spring Cloud Gateway, Eureka, OpenFeign |
-| Sécurité | Keycloak, JWT |
-| Messagerie | RabbitMQ |
-| Bases de données | MySQL, H2, MongoDB |
-| Déploiement | Docker |
-| Gestion de projet | *(à compléter : Trello / Jira / GitHub Projects)* |
+Le realm est importé automatiquement au premier démarrage, puis conservé dans le volume `keycloak_data`, depuis [`Documentation/Keycloak/realm-refood.json`](Documentation/Keycloak/realm-refood.json).
 
----
+## Docker
 
-## 🔌 Contrats d'API (aperçu)
+- **Un `Dockerfile` à la racine de chaque microservice** (`FROM`, `EXPOSE`, `ADD target/....jar`, `ENTRYPOINT`), par exemple [`Backend/MS03/Dockerfile`](Backend/MS03/Dockerfile). Construire une seule image : `cd Backend/MS03 && docker build -t ms03 .`
+- **[`docker-compose.yml`](Backend/docker-compose.yml)** : `build`, `image`, `container_name`, `ports`, `depends_on`, volumes, réseau et healthchecks de tous les conteneurs.
+- **Docker Hub** : les images s'appellent `<compte>/refood-<service>:1.0`. `./publier.sh` les pousse pour Intel/AMD (Apple Silicon en plus avec `PLATEFORMES=linux/amd64,linux/arm64`) ; `DOCKERHUB_USER=moncompte` change de compte.
+- **Cloud (KillerCoda)** : [`docker-compose.hub.yml`](Backend/docker-compose.hub.yml) n'utilise que des images déjà poussées, sans `build`. Sur la machine gratuite (1,9 Go), utiliser [`docker-compose.killercoda.yml`](Backend/docker-compose.killercoda.yml) : Eureka, RabbitMQ et MS03.
 
-> Les endpoints de MS2, MS3 et MS5 sont proposés et seront précisés lors du développement.
+## Tests
 
-| Service | Endpoints principaux |
-|---|---|
-| MS1 | `POST /offers` · `GET /offers?type=&category=` · `PUT /offers/{id}` · `PATCH /offers/{id}/stock` |
-| MS2 | `POST /articles` · `GET /articles?category=` · `POST /articles/{id}/comments` · `POST /articles/{id}/likes` · `GET /categories` |
-| MS3 | `POST /events` · `GET /events?type=&date=` · `PATCH /events/{id}/cancel` · `POST /events/{id}/registrations` · `DELETE /events/{id}/registrations/me` |
-| MS4 | `POST /needs` · `GET /donations/available` · `POST /donations` · `PATCH /donations/{id}/accept` |
-| MS5 | `GET /recipes?ingredient=&difficulty=` · `POST /recipes` · `POST /recipes/{id}/favorite` · `GET /pantry` · `POST /pantry` |
-| MS6 | `GET /predictions/surplus` · `GET /recommendations/associations` · `POST /analysis/refresh` |
+- **Postman** : importer [`ReFood.postman_collection.json`](Documentation/Postman/ReFood.postman_collection.json) et lancer toute la collection (188 requêtes, 4 rôles, cas d'erreur et valeurs ajoutées compris).
+- **Automatique** : `./tester.sh`.
+- **CI** : GitHub Actions compile le backend et le front-end puis construit les images à chaque push ([`ci.yml`](.github/workflows/ci.yml)).
 
-Les codes de réponse et les événements détaillés sont dans le dossier technique.
+## Écarts par rapport à la validation 1
 
----
+| Prévu | Réalisé | Raison |
+|---|---|---|
+| Rôle `CLIENT` | Rôle `CITOYEN` | Vocabulaire du projet : la personne participe aussi aux événements et au blog |
+| Chemins en anglais (`/offers`, `/recipes`, `/pantry`) | `/offres`, `/recettes`, `/garde-manger` | Alignement sur les entités du code |
+| Jeton vérifié à la Gateway | Vérifié à la Gateway **et** dans chaque microservice | Un appel direct à un service ne contourne pas la sécurité |
+| Articles rédigés par tous | Rédaction réservée à ADMIN, commentaires et likes ouverts aux connectés | Modération du contenu |
+| | MS05 → MS01 ajouté | Mettre une recette en vente crée une offre |
+| | MS01 gère aussi commandes et paiements | Suivre les offres payantes |
+| MS02 et MS03 en H2 mémoire | H2 dans un volume Docker | Les données survivent aux redémarrages |
 
-## 🚀 Lancer le projet
+## Limites connues
 
-> 📝 À compléter au fur et à mesure de l'avancement.
+- Le modèle de prévision est entraîné sur des données d'exemple : il illustre l'intégration, pas une précision réelle.
+- Une offre passe à « Réservée » dès le premier don accepté, même s'il reste du stock.
+- Sur le tableau de bord, le graphique « Surplus publiés par semaine » affiche des données d'exemple.
 
-### Prérequis
+## Documentation
 
-- Java 17+
-- Maven
-- Node.js 18+
-- Docker et Docker Compose
-
-### Démarrage
-
-```bash
-# 1. Cloner le dépôt
-git clone https://github.com/<organisation>/refood-4dasi9-gX.git
-cd refood-4dasi9-gX
-
-# 2. Lancer l'infrastructure (Keycloak, RabbitMQ, bases de données)
-docker compose up -d
-
-# 3. Lancer les services backend (Eureka, Gateway, puis les microservices)
-cd Backend/<service> && mvn spring-boot:run
-
-# 4. Lancer le frontend
-cd Frontend && npm install && npm run dev
-```
-
----
-
-## 🌍 Objectifs de développement durable
-
-ODD 1 (Pas de pauvreté) · ODD 2 (Faim zéro) · ODD 11 (Villes durables) · ODD 12 (Consommation responsable) · ODD 13 (Lutte climatique)
-
----
-
-## 📚 Documentation
-
-- Présentation : [`Documentation/Presentation/`](Documentation/Presentation/)
-- Diagrammes : [`Documentation/Diagrams/`](Documentation/Diagrams/)
-- Dossier technique : [`Documentation/`](Documentation/)
-
-*ReFood : Moins de gaspillage, plus de solidarité* 🌱
+- [`Documentation/Diagrams/`](Documentation/Diagrams/) : architecture finale, séquences ([don](Documentation/Diagrams/sequence-don.png), [événement](Documentation/Diagrams/sequence-evenement.png), [sécurité et panne](Documentation/Diagrams/sequence-securite-panne.png)), classes
+- [`Documentation/Presentation/`](Documentation/Presentation/) : support de soutenance
+- [`Documentation/Rapport Technique/`](Documentation/Rapport%20Technique/) : rapport technique

@@ -7,6 +7,7 @@ import tn.esprit.refood.recipes.client.OfferClient;
 import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.exception.ResourceNotFoundException;
 import tn.esprit.refood.recipes.model.Difficulte;
+import tn.esprit.refood.recipes.exception.ServiceIndisponibleException;
 import tn.esprit.refood.recipes.model.IngredientRecette;
 import tn.esprit.refood.recipes.model.ProduitGardeManger;
 import tn.esprit.refood.recipes.model.Recette;
@@ -16,6 +17,11 @@ import tn.esprit.refood.recipes.repository.RecetteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import tn.esprit.refood.recipes.dto.ListeCourses;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -113,7 +119,11 @@ public class RecetteService {
         try {
             offre = offerClient.createOffre(offreRequest);
         } catch (FeignException e) {
-            throw new IllegalStateException("Impossible de creer l'offre dans MS01 : " + e.getMessage(), e);
+            if (e.status() < 0 || e.status() == 503) {
+                throw new ServiceIndisponibleException(
+                        "Le service des offres (MS01) est indisponible, réessayez plus tard", e);
+            }
+            throw new IllegalStateException("MS01 a refusé la création de l'offre (HTTP " + e.status() + ")", e);
         }
 
         recette.setOffreId(offre.getId());
@@ -143,6 +153,32 @@ public class RecetteService {
                 .filter(rs -> rs.score() > 0)
                 .sorted(Comparator.comparingInt(RecetteScore::score).reversed())
                 .toList();
+    }
+
+    /**
+     * Compare les ingrédients de la recette avec le garde-manger de l'utilisateur.
+     * Un produit périmé ne compte pas comme disponible.
+     */
+    @Transactional(readOnly = true)
+    public ListeCourses listeCourses(Long recetteId, String utilisateurId) {
+        Recette recette = trouver(recetteId);
+        Map<Long, ProduitGardeManger> disponibles = new HashMap<>();
+        for (ProduitGardeManger p : produitRepository.findByUtilisateurIdOrderByDatePeremptionAsc(utilisateurId)) {
+            boolean perime = p.getDatePeremption() != null && p.getDatePeremption().isBefore(LocalDate.now());
+            if (p.getIngredient() != null && !perime) {
+                disponibles.putIfAbsent(p.getIngredient().getId(), p);
+            }
+        }
+        List<ListeCourses.Article> aAcheter = new ArrayList<>();
+        List<ListeCourses.Article> presents = new ArrayList<>();
+        for (IngredientRecette ir : recette.getIngredients()) {
+            ProduitGardeManger produit = disponibles.get(ir.getIngredient().getId());
+            (produit == null ? aAcheter : presents).add(new ListeCourses.Article(
+                    ir.getIngredient().getNom(), ir.getQuantite(), ir.getUnite(),
+                    produit != null && produit.estProchePeremption()));
+        }
+        return new ListeCourses(recette.getId(), recette.getTitre(),
+                recette.scoreCorrespondance(disponibles.keySet()), aAcheter, presents);
     }
 
     /** Recette + son score de correspondance (0-100). */

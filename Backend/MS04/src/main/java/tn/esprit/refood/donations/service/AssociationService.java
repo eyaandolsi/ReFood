@@ -1,5 +1,6 @@
 package tn.esprit.refood.donations.service;
 
+import tn.esprit.refood.donations.dto.AnnuaireResponse;
 import tn.esprit.refood.donations.dto.*;
 import tn.esprit.refood.donations.entity.Association;
 import tn.esprit.refood.donations.exception.ResourceNotFoundException;
@@ -18,13 +19,19 @@ public class AssociationService {
 
     public AssociationResponse create(AssociationRequest req, String proprietaireId) {
         Association a = Association.builder()
-                .nom(req.nom()).adresse(req.adresse()).telephone(req.telephone()).proprietaireId(proprietaireId).build();
+                .nom(req.nom()).adresse(req.adresse()).telephone(req.telephone()).proprietaireId(proprietaireId).urlImage(req.urlImage()).build();
         return AssociationResponse.from(repository.save(a));
     }
 
     @Transactional(readOnly = true)
     public List<AssociationResponse> findAll() {
         return repository.findAll().stream().map(AssociationResponse::from).toList();
+    }
+
+    /** Annuaire public : associations vérifiées, sans téléphone ni propriétaire. */
+    @Transactional(readOnly = true)
+    public List<AnnuaireResponse> annuaire() {
+        return repository.findByVerifieeTrueOrderByNom().stream().map(AnnuaireResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -37,6 +44,9 @@ public class AssociationService {
         a.setNom(req.nom());
         a.setAdresse(req.adresse());
         a.setTelephone(req.telephone());
+        if (req.urlImage() != null) {
+            a.setUrlImage(req.urlImage());
+        }
         return AssociationResponse.from(a);
     }
 

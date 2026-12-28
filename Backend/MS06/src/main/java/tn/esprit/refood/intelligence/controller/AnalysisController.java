@@ -28,7 +28,7 @@ public class AnalysisController {
     /**
      * POST /analysis/refresh
      * Relancer l'analyse complète et générer de nouvelles prédictions.
-     * Endpoint réservé à l'admin (sécurité Keycloak à ajouter).
+     * Endpoint réservé à l'admin (rôle ADMIN du jeton Keycloak).
      */
     @PostMapping("/refresh")
     @Operation(summary = "Relancer l'analyse")

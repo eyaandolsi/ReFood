@@ -32,6 +32,11 @@ public class IngredientService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ingredient introuvable : " + id));
     }
 
+    @Transactional(readOnly = true)
+    public Ingredient trouverParNom(String nom) {
+        return repository.findByNomIgnoreCase(nom.trim()).orElse(null);
+    }
+
     public Ingredient creer(Ingredient ingredient) {
         ingredient.setId(null);
         return repository.save(ingredient);
