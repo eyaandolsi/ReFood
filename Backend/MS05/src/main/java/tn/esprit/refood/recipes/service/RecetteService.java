@@ -7,6 +7,7 @@ import tn.esprit.refood.recipes.client.OfferClient;
 import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.exception.ResourceNotFoundException;
 import tn.esprit.refood.recipes.model.Difficulte;
+import tn.esprit.refood.recipes.exception.ServiceIndisponibleException;
 import tn.esprit.refood.recipes.model.IngredientRecette;
 import tn.esprit.refood.recipes.model.ProduitGardeManger;
 import tn.esprit.refood.recipes.model.Recette;
@@ -113,7 +114,11 @@ public class RecetteService {
         try {
             offre = offerClient.createOffre(offreRequest);
         } catch (FeignException e) {
-            throw new IllegalStateException("Impossible de creer l'offre dans MS01 : " + e.getMessage(), e);
+            if (e.status() < 0 || e.status() == 503) {
+                throw new ServiceIndisponibleException(
+                        "Le service des offres (MS01) est indisponible, réessayez plus tard", e);
+            }
+            throw new IllegalStateException("MS01 a refusé la création de l'offre (HTTP " + e.status() + ")", e);
         }
 
         recette.setOffreId(offre.getId());
