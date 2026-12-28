@@ -1,0 +1,281 @@
+# ReFood : lance toute l'application (docker compose up -d --build)
+# Avant le premier lancement : ./mvnw clean install -DskipTests (crée les .jar copiés par les Dockerfile)
+# Images nommées <compte Docker Hub>/refood-<service>:1.0, prêtes pour docker compose push
+# Développement local uniquement : les mots de passe ci-dessous sont des valeurs de test.
+name: refood
+
+x-spring-env: &spring-env
+  # Réglages mémoire : l'ensemble doit tenir dans les 4 Go de Docker Desktop
+  JAVA_TOOL_OPTIONS: "-Xmx144m -Xss512k -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25"
+  MALLOC_ARENA_MAX: "2"
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  SPRING_RABBITMQ_HOST: rabbitmq
+  RABBITMQ_HOST: rabbitmq
+  # Le jeton est émis pour localhost:8180 (navigateur) ; les clés publiques sont lues via le réseau Docker
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/refood
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/refood/protocol/openid-connect/certs
+
+x-depends-base: &depends-base
+  eureka-server: { condition: service_healthy }
+  rabbitmq: { condition: service_healthy }
+  keycloak: { condition: service_healthy }
+
+services:
+  # ---------- Bases de données ----------
+  mysql:
+    image: mysql:8.4
+    container_name: refood-mysql
+    restart: unless-stopped
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports: ["3307:3306"]   # 3307 sur la machine : évite le conflit avec XAMPP
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-urefood", "-prefood"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [refood]
+
+  mongo:
+    image: mongo:7
+    container_name: refood-mongo
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    ports: ["27018:27017"]
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks: [refood]
+
+  # ---------- Infrastructure ----------
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: refood-rabbitmq
+    restart: unless-stopped
+    ports: ["5672:5672", "15672:15672"]
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    hostname: refood-rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    networks: [refood]
+
+  keycloak:
+    build:
+      context: ./keycloak
+      additional_contexts:
+        realm: ../Documentation/Keycloak
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-keycloak:1.0
+    container_name: refood-keycloak
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx384m"
+    ports: ["8180:8080"]
+    volumes:
+      - keycloak_data:/opt/keycloak/data   # comptes et réglages conservés entre deux lancements
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+    networks: [refood]
+
+  eureka-server:
+    build: ./eureka-server
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-eureka-server:1.0
+    container_name: refood-eureka-server
+    restart: unless-stopped
+    environment: *spring-env
+    ports: ["8761:8761"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8761"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    networks: [refood]
+
+  api-gateway:
+    build: ./api-gateway
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-api-gateway:1.0
+    container_name: refood-api-gateway
+    restart: unless-stopped
+    command: ["--eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/"]
+    environment: *spring-env
+    ports: ["9000:9000"]
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    networks: [refood]
+
+  # ---------- Microservices ----------
+  ms01-offers:
+    build: ./MS01
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms01-offers:1.0
+    container_name: refood-ms01-offers
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      DB_HOST: mysql
+      DB_NAME: refood_offers
+      DB_USER: refood
+      DB_PASSWORD: refood
+    ports: ["8081:8081"]
+    depends_on:
+      <<: *depends-base
+      mysql: { condition: service_healthy }
+    networks: [refood]
+
+  ms02-articles:
+    build: ./MS02
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms02-articles:1.0
+    container_name: refood-ms02-articles
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      # H2 dans un volume : les données survivent aux redémarrages
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/data/articlesdb
+    ports: ["8082:8082"]
+    volumes:
+      - articles_data:/data
+    depends_on:
+      <<: *depends-base
+    networks: [refood]
+
+  ms03-events:
+    build: ./MS03
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms03-events:1.0
+    container_name: refood-ms03-events
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      # H2 dans un volume : les données survivent aux redémarrages
+      SPRING_DATASOURCE_URL: jdbc:h2:file:/data/eventsdb
+    ports: ["8083:8083"]
+    volumes:
+      - events_data:/data
+    depends_on:
+      <<: *depends-base
+    networks: [refood]
+
+  ms04-donations:
+    build: ./MS04
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms04-donations:1.0
+    container_name: refood-ms04-donations
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      DB_HOST: mysql
+      DB_NAME: refood_donations
+      DB_USER: refood
+      DB_PASSWORD: refood
+    ports: ["8084:8084"]
+    depends_on:
+      <<: *depends-base
+      mysql: { condition: service_healthy }
+    networks: [refood]
+
+  ms05-recipes:
+    build: ./MS05
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms05-recipes:1.0
+    container_name: refood-ms05-recipes
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      DB_HOST: mysql
+      DB_NAME: refood_recipes
+      DB_USER: refood
+      DB_PASSWORD: refood
+    ports: ["8085:8085"]
+    depends_on:
+      <<: *depends-base
+      mysql: { condition: service_healthy }
+    networks: [refood]
+
+  # Microservice partagé : MS06 (Spring) s'appuie sur ml-service (FastAPI + scikit-learn)
+  ml-service:
+    build: ./MS06/src/main/python
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ml-service:1.0
+    container_name: refood-ml-service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks: [refood]
+
+  ms06-intelligence:
+    build: ./MS06
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-ms06-intelligence:1.0
+    container_name: refood-ms06-intelligence
+    restart: unless-stopped
+    environment:
+      <<: *spring-env
+      MONGO_URI: mongodb://mongo:27017/refood_intelligence
+      ML_SERVICE_URL: http://ml-service:8001
+      ML_PYTHON_ENABLED: "false"
+    ports: ["8086:8086"]
+    depends_on:
+      <<: *depends-base
+      mongo: { condition: service_healthy }
+      ml-service: { condition: service_healthy }
+    networks: [refood]
+
+  # ---------- Front-end ----------
+  frontend:
+    build: ../Frontend
+    image: ${DOCKERHUB_USER:-ray3n68}/refood-frontend:1.0
+    container_name: refood-frontend
+    restart: unless-stopped
+    ports: ["5173:80"]
+    depends_on: [api-gateway]
+    networks: [refood]
+
+  # ---------- Monitoring : docker compose --profile monitoring up -d ----------
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    ports: ["9090:9090"]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks: [refood]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    ports: ["3000:3000"]
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    networks: [refood]
+
+networks:
+  refood:
+
+volumes:
+  mysql_data:
+  mongo_data:
+  rabbitmq_data:
+  keycloak_data:
+  articles_data:
+  events_data:

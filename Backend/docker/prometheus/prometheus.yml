@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: refood
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ms01-offers:8081"]
+        labels: { service: "ms01-offers" }
+      - targets: ["ms02-articles:8082"]
+        labels: { service: "ms02-articles" }
+      - targets: ["ms03-events:8083"]
+        labels: { service: "ms03-events" }
+      - targets: ["ms04-donations:8084"]
+        labels: { service: "ms04-donations" }
+      - targets: ["ms05-recipes:8085"]
+        labels: { service: "ms05-recipes" }
+      - targets: ["ms06-intelligence:8086"]
+        labels: { service: "ms06-intelligence" }
+      - targets: ["api-gateway:9000"]
+        labels: { service: "api-gateway" }
