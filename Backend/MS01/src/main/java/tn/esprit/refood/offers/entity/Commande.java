@@ -68,6 +68,17 @@ public class Commande {
     @OneToMany(mappedBy = "commande", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Paiement> paiements;
 
+    private Integer quantite;
+
+    // Nom d'utilisateur Keycloak du client
+    @Column(name = "client_id")
+    private String clientId;
+
+    public Integer getQuantite() { return quantite; }
+    public void setQuantite(Integer quantite) { this.quantite = quantite; }
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
+
     /**
      * Constructeur vide requis par JPA/Hibernate.
      */

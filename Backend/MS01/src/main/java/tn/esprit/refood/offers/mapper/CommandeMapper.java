@@ -20,6 +20,8 @@ public class CommandeMapper {
         dto.setId(commande.getId());
         dto.setDateCommande(commande.getDateCommande());
         dto.setMontantTotal(commande.getMontantTotal());
+        dto.setQuantite(commande.getQuantite());
+        dto.setClientId(commande.getClientId());
         dto.setStatut(commande.getStatut() != null ? commande.getStatut().name() : null);
 
         if (commande.getOffre() != null) {

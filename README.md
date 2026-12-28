@@ -79,6 +79,7 @@ Mot de passe commun : `refood123` (valeurs de test, réservées au développemen
 | Service | Route | Règle |
 |---|---|---|
 | MS01 | `GET /offres/a-sauver?jours=2` | Offres disponibles qui expirent bientôt. Une tâche planifiée passe chaque minute les offres dépassées à `EXPIREE` |
+| MS01 | `POST /offres/{id}/commander?quantite=2` | Un citoyen commande une offre payante : montant calculé par le serveur, stock mis à jour. Suivi avec `GET /commandes/miennes` et `PATCH /commandes/{id}/statut` |
 | MS02 | `GET /articles/populaires?limite=3` | Articles publiés les plus aimés, et temps de lecture calculé à 200 mots par minute |
 | MS03 | `GET /events/{id}/liste-attente` | Événement complet : inscription `EN_ATTENTE`. Au premier désistement, le premier de la liste passe `INSCRIT` |
 | MS04 | `GET /associations/{id}/impact`, `GET /associations/annuaire` (public) | Dons reçus, quantité sauvée et CO2 évité (estimation : 2,5 kg par kg, d'après FAO, *Food Wastage Footprint*, 2013) |
@@ -108,7 +109,7 @@ Le realm est importé automatiquement au premier démarrage, puis conservé dans
 
 ## Tests
 
-- **Postman** : importer [`ReFood.postman_collection.json`](Documentation/Postman/ReFood.postman_collection.json) et lancer toute la collection (188 requêtes, 4 rôles, cas d'erreur et valeurs ajoutées compris).
+- **Postman** : importer [`ReFood.postman_collection.json`](Documentation/Postman/ReFood.postman_collection.json) et lancer toute la collection (201 requêtes, 4 rôles, cas d'erreur et valeurs ajoutées compris).
 - **Automatique** : `./tester.sh`.
 - **CI** : GitHub Actions compile le backend et le front-end puis construit les images à chaque push ([`ci.yml`](.github/workflows/ci.yml)).
 

@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tn.esprit.refood.offers.entity.StatutOffre;
@@ -108,6 +110,14 @@ public class GlobalExceptionHandler {
                 "Corps de requête invalide: " + ex.getMostSpecificCause().getMessage(),
                 LocalDateTime.now()
         );
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    /** Paramètre manquant ou de mauvais type (exemple : ?quantite=abc) : 400. */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ErrorResponse> handleParametre(Exception ex) {
+        String nom = ex instanceof MethodArgumentTypeMismatchException m ? m.getName() : ((MissingServletRequestParameterException) ex).getParameterName();
+        ErrorResponse error = new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Paramètre manquant ou invalide : " + nom, LocalDateTime.now());
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 

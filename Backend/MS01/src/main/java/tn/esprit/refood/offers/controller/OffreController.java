@@ -9,11 +9,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import tn.esprit.refood.offers.dto.CommandeResponseDTO;
 import tn.esprit.refood.offers.dto.OffreRequestDTO;
 import tn.esprit.refood.offers.dto.OffreResponseDTO;
 import tn.esprit.refood.offers.entity.Offre;
+import tn.esprit.refood.offers.mapper.CommandeMapper;
 import tn.esprit.refood.offers.mapper.OffreMapper;
 import tn.esprit.refood.offers.service.CategorieService;
+import tn.esprit.refood.offers.service.CommandeService;
 import tn.esprit.refood.offers.service.OffreService;
 
 import org.springframework.security.core.Authentication;
@@ -41,14 +44,19 @@ public class OffreController {
     private final OffreService offreService;
     private final OffreMapper offreMapper;
     private final CategorieService categorieService;
+    private final CommandeService commandeService;
+    private final CommandeMapper commandeMapper;
 
     /**
      * Constructeur pour l'injection de dépendances.
      */
-    public OffreController(OffreService offreService, OffreMapper offreMapper, CategorieService categorieService) {
+    public OffreController(OffreService offreService, OffreMapper offreMapper, CategorieService categorieService,
+                           CommandeService commandeService, CommandeMapper commandeMapper) {
         this.offreService = offreService;
         this.offreMapper = offreMapper;
         this.categorieService = categorieService;
+        this.commandeService = commandeService;
+        this.commandeMapper = commandeMapper;
     }
 
     /**
@@ -158,6 +166,15 @@ public class OffreController {
 
         Offre offre = offreService.liberer(id, quantite);
         return ResponseEntity.ok(offreMapper.toResponseDTO(offre));
+    }
+
+    /** Un citoyen commande une offre payante : MS01 calcule le montant et retire la quantité du stock. */
+    @PostMapping("/{id}/commander")
+    @Operation(summary = "Commander une offre payante", description = "Crée une commande EN_ATTENTE. 409 si l'offre est un don, n'est plus disponible ou si le stock est insuffisant.")
+    @PreAuthorize("hasRole('CITOYEN')")
+    public ResponseEntity<CommandeResponseDTO> commander(@PathVariable Long id, @RequestParam Integer quantite, Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(commandeMapper.toResponseDTO(commandeService.commander(id, quantite, authentication.getName())));
     }
 
     /**

@@ -19,9 +19,12 @@ public class OffreResponseDTO {
 
     private String commercantId;
     private String urlImage;
+    private Double prix;   // prix unitaire en dinars (offres payantes)
     private Long joursRestants;    // null si l'offre n'a pas de date d'expiration
     private boolean aSauverVite;   // disponible et expire dans moins de 48 h
 
+    public Double getPrix() { return prix; }
+    public void setPrix(Double prix) { this.prix = prix; }
     public String getUrlImage() { return urlImage; }
     public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
     public Long getJoursRestants() { return joursRestants; }

@@ -9,6 +9,13 @@ public class CommandeResponseDTO {
     private Double montantTotal;
     private String statut;
     private OffreResponseDTO offre;
+    private Integer quantite;
+    private String clientId;
+
+    public Integer getQuantite() { return quantite; }
+    public void setQuantite(Integer quantite) { this.quantite = quantite; }
+    public String getClientId() { return clientId; }
+    public void setClientId(String clientId) { this.clientId = clientId; }
 
     public CommandeResponseDTO() {
     }

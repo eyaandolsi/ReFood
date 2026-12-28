@@ -11,5 +11,6 @@ export const STATUTS = {
   DEMANDE: ['À traiter', 'warn'], ACCEPTE: ['Accepté', 'ok'], REFUSE: ['Refusé', 'off'], PLANIFIE: ['Planifié', 'ok'], RECU: ['Reçu', 'off'], ANNULE: ['Annulé', 'off'],
   BROUILLON: ['Brouillon', 'warn'], OUVERT: ['Ouvert', 'ok'], COMPLET: ['Complet', 'warn'], TERMINE: ['Terminé', 'off'],
   PUBLIE: ['Publié', 'ok'], ARCHIVE: ['Archivé', 'off'],
+  EN_ATTENTE: ['En attente', 'warn'], CONFIRMEE: ['Confirmée', 'ok'], LIVREE: ['Retirée', 'off'],
   FAIBLE: ['Faible', 'ok'], MOYENNE: ['Moyenne', 'warn'], ELEVEE: ['Élevée', 'haut'],
 }

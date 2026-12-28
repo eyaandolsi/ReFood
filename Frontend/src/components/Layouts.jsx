@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Apple, HeartHandshake, CalendarDays, Newspaper, ChefHat, Sparkles, Search, Leaf, LogOut, KeyRound, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Apple, HeartHandshake, CalendarDays, Newspaper, ChefHat, Sparkles, ShoppingBag, Search, Leaf, LogOut, KeyRound, Menu, X } from 'lucide-react'
 import { changePassword, isLoggedIn, login, logout, mainRole, profile, register, username } from '../auth.js'
 import { ROLE_LABELS } from '../constants.js'
 
@@ -85,10 +85,10 @@ export function PublicLayout() {
 // Menu selon le rôle du jeton : [chemin, libellé, icône]
 const DASH = ['/dashboard', 'Tableau de bord', LayoutDashboard]
 const MENUS = {
-  CITOYEN: [['/offres', 'Offres', Apple], ['/recettes', 'Recettes', ChefHat], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Blog', Newspaper]],
-  COMMERCANT: [DASH, ['/offres', 'Offres', Apple], ['/dons', 'Dons', HeartHandshake], ['/recettes', 'Recettes', ChefHat], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Blog', Newspaper], ['/intelligence', 'Food Intelligence', Sparkles]],
+  CITOYEN: [['/offres', 'Offres', Apple], ['/commandes', 'Mes commandes', ShoppingBag], ['/recettes', 'Recettes', ChefHat], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Blog', Newspaper]],
+  COMMERCANT: [DASH, ['/offres', 'Offres', Apple], ['/commandes', 'Commandes', ShoppingBag], ['/dons', 'Dons', HeartHandshake], ['/recettes', 'Recettes', ChefHat], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Blog', Newspaper], ['/intelligence', 'Food Intelligence', Sparkles]],
   ASSOCIATION: [DASH, ['/dons', 'Besoins & dons', HeartHandshake], ['/offres', 'Offres', Apple], ['/evenements', 'Événements', CalendarDays], ['/recettes', 'Recettes', ChefHat], ['/blog', 'Blog', Newspaper], ['/intelligence', 'Food Intelligence', Sparkles]],
-  ADMIN: [DASH, ['/offres', 'Offres', Apple], ['/dons', 'Dons', HeartHandshake], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Articles', Newspaper], ['/recettes', 'Recettes', ChefHat], ['/intelligence', 'Food Intelligence', Sparkles]],
+  ADMIN: [DASH, ['/offres', 'Offres', Apple], ['/commandes', 'Commandes', ShoppingBag], ['/dons', 'Dons', HeartHandshake], ['/evenements', 'Événements', CalendarDays], ['/blog', 'Articles', Newspaper], ['/recettes', 'Recettes', ChefHat], ['/intelligence', 'Food Intelligence', Sparkles]],
 }
 
 export function AppLayout() {

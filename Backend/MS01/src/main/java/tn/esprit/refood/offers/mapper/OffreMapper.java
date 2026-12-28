@@ -31,6 +31,7 @@ public class OffreMapper {
 
         dto.setCommercantId(offre.getCommercantId());
         dto.setUrlImage(offre.getUrlImage());
+        dto.setPrix(offre.getPrix());
         if (offre.getDateExpiration() != null) {
             long heures = Duration.between(Instant.now(), Instant.ofEpochMilli(offre.getDateExpiration().getTime())).toHours();
             dto.setJoursRestants(Math.max(0, heures / 24));
@@ -55,6 +56,7 @@ public class OffreMapper {
         offre.setDateExpiration(dto.getDateExpiration());
         offre.setQuantite(dto.getQuantite());
         offre.setUrlImage(dto.getUrlImage());
+        offre.setPrix(dto.getPrix());
 
         if (dto.getTypeOffre() != null) {
             offre.setTypeOffre(tn.esprit.refood.offers.entity.TypeOffre.valueOf(dto.getTypeOffre()));
