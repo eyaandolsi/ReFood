@@ -8,6 +8,7 @@ x-spring-env: &spring-env
   # Réglages mémoire : l'ensemble doit tenir dans les 4 Go de Docker Desktop
   JAVA_TOOL_OPTIONS: "-Xmx144m -Xss512k -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25"
   MALLOC_ARENA_MAX: "2"
+  TZ: Africa/Tunis   # dates enregistrées à l'heure de Tunis
   EUREKA_URL: http://eureka-server:8761/eureka/
   SPRING_RABBITMQ_HOST: rabbitmq
   RABBITMQ_HOST: rabbitmq

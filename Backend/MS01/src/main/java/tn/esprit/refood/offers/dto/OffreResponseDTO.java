@@ -18,6 +18,16 @@ public class OffreResponseDTO {
     private CategorieResponseDTO categorie;
 
     private String commercantId;
+    private String urlImage;
+    private Long joursRestants;    // null si l'offre n'a pas de date d'expiration
+    private boolean aSauverVite;   // disponible et expire dans moins de 48 h
+
+    public String getUrlImage() { return urlImage; }
+    public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
+    public Long getJoursRestants() { return joursRestants; }
+    public void setJoursRestants(Long joursRestants) { this.joursRestants = joursRestants; }
+    public boolean isASauverVite() { return aSauverVite; }
+    public void setASauverVite(boolean aSauverVite) { this.aSauverVite = aSauverVite; }
 
     public String getCommercantId() { return commercantId; }
     public void setCommercantId(String commercantId) { this.commercantId = commercantId; }

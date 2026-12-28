@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Listener RabbitMQ pour consommer les événements des autres microservices.
- * Placeholder : à compléter quand RabbitMQ sera configuré dans docker-compose.
+ * Chaque événement est enregistré dans MongoDB : il alimente l'historique utilisé par les prédictions.
  */
 @Component
 public class EventListener {

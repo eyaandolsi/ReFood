@@ -2,6 +2,7 @@ package tn.esprit.refood.events.controller;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import tn.esprit.refood.events.domain.StatutEvenement;
 import tn.esprit.refood.events.domain.TypeEvenement;
@@ -94,6 +95,12 @@ public class EvenementController {
                     HttpStatus.BAD_REQUEST, "participantId est obligatoire");
         }
         return InscriptionResponse.from(service.inscrire(id, participantId));
+    }
+
+    @GetMapping("/{id}/liste-attente")
+    @Operation(summary = "Liste d'attente", description = "Participants en attente d'une place, dans l'ordre d'arrivée")
+    public List<InscriptionResponse> listeAttente(@PathVariable Long id) {
+        return service.listeAttente(id);
     }
 
     @DeleteMapping("/{id}/registrations/me")

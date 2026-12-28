@@ -1,6 +1,10 @@
 package tn.esprit.refood.offers.mapper;
 
 import org.springframework.stereotype.Component;
+import tn.esprit.refood.offers.entity.StatutOffre;
+
+import java.time.Duration;
+import java.time.Instant;
 import tn.esprit.refood.offers.dto.OffreRequestDTO;
 import tn.esprit.refood.offers.dto.OffreResponseDTO;
 import tn.esprit.refood.offers.entity.Offre;
@@ -26,6 +30,12 @@ public class OffreMapper {
         dto.setStatutOffre(offre.getStatutOffre() != null ? offre.getStatutOffre().name() : null);
 
         dto.setCommercantId(offre.getCommercantId());
+        dto.setUrlImage(offre.getUrlImage());
+        if (offre.getDateExpiration() != null) {
+            long heures = Duration.between(Instant.now(), Instant.ofEpochMilli(offre.getDateExpiration().getTime())).toHours();
+            dto.setJoursRestants(Math.max(0, heures / 24));
+            dto.setASauverVite(offre.getStatutOffre() == StatutOffre.DISPONIBLE && heures < 48);
+        }
 
         if (offre.getCategorie() != null) {
             dto.setCategorie(new CategorieMapper().toResponseDTO(offre.getCategorie()));
@@ -44,6 +54,7 @@ public class OffreMapper {
         offre.setDescription(dto.getDescription());
         offre.setDateExpiration(dto.getDateExpiration());
         offre.setQuantite(dto.getQuantite());
+        offre.setUrlImage(dto.getUrlImage());
 
         if (dto.getTypeOffre() != null) {
             offre.setTypeOffre(tn.esprit.refood.offers.entity.TypeOffre.valueOf(dto.getTypeOffre()));

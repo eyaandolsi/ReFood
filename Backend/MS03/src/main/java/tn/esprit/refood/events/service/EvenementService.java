@@ -1,6 +1,7 @@
 package tn.esprit.refood.events.service;
 
 import feign.FeignException;
+import tn.esprit.refood.events.dto.InscriptionResponse;
 import tn.esprit.refood.events.client.AssociationClient;
 import tn.esprit.refood.events.client.AssociationInfo;
 import tn.esprit.refood.events.domain.Evenement;
@@ -60,6 +61,11 @@ public class EvenementService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evenement introuvable"));
     }
 
+    @Transactional(readOnly = true)
+    public List<InscriptionResponse> listeAttente(Long id) {
+        return findById(id).listeAttente().stream().map(InscriptionResponse::from).toList();
+    }
+
     public Evenement update(Long id, Evenement values) {
         Evenement evenement = findById(id);
         validate(values);
@@ -75,6 +81,9 @@ public class EvenementService {
         evenement.setDateFin(values.getDateFin());
         evenement.setCapacite(values.getCapacite());
         evenement.setOrganisateurId(values.getOrganisateurId());
+        if (values.getUrlImage() != null) {
+            evenement.setUrlImage(values.getUrlImage());
+        }
         return repository.save(evenement);
     }
 
@@ -130,7 +139,7 @@ public class EvenementService {
                 ? StatutInscription.EN_ATTENTE : StatutInscription.INSCRIT);
         evenement.addInscription(inscription);
         evenement.actualiserStatutCapacite();
-        repository.save(evenement);
+        // L'événement est déjà suivi par la transaction : l'enregistrer ici créerait l'inscription en double
         return inscriptionRepository.saveAndFlush(inscription);
     }
 
@@ -142,9 +151,7 @@ public class EvenementService {
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inscription introuvable"));
         inscription.annuler();
-        if (evenement.getStatut() == StatutEvenement.COMPLET) {
-            evenement.setStatut(StatutEvenement.OUVERT);
-        }
+        evenement.attribuerPlacesLibres(); // le premier de la liste d'attente passe automatiquement INSCRIT
         repository.save(evenement);
     }
 

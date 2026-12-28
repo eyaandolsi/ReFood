@@ -17,6 +17,11 @@ import tn.esprit.refood.recipes.repository.RecetteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import tn.esprit.refood.recipes.dto.ListeCourses;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -148,6 +153,32 @@ public class RecetteService {
                 .filter(rs -> rs.score() > 0)
                 .sorted(Comparator.comparingInt(RecetteScore::score).reversed())
                 .toList();
+    }
+
+    /**
+     * Compare les ingrédients de la recette avec le garde-manger de l'utilisateur.
+     * Un produit périmé ne compte pas comme disponible.
+     */
+    @Transactional(readOnly = true)
+    public ListeCourses listeCourses(Long recetteId, String utilisateurId) {
+        Recette recette = trouver(recetteId);
+        Map<Long, ProduitGardeManger> disponibles = new HashMap<>();
+        for (ProduitGardeManger p : produitRepository.findByUtilisateurIdOrderByDatePeremptionAsc(utilisateurId)) {
+            boolean perime = p.getDatePeremption() != null && p.getDatePeremption().isBefore(LocalDate.now());
+            if (p.getIngredient() != null && !perime) {
+                disponibles.putIfAbsent(p.getIngredient().getId(), p);
+            }
+        }
+        List<ListeCourses.Article> aAcheter = new ArrayList<>();
+        List<ListeCourses.Article> presents = new ArrayList<>();
+        for (IngredientRecette ir : recette.getIngredients()) {
+            ProduitGardeManger produit = disponibles.get(ir.getIngredient().getId());
+            (produit == null ? aAcheter : presents).add(new ListeCourses.Article(
+                    ir.getIngredient().getNom(), ir.getQuantite(), ir.getUnite(),
+                    produit != null && produit.estProchePeremption()));
+        }
+        return new ListeCourses(recette.getId(), recette.getTitre(),
+                recette.scoreCorrespondance(disponibles.keySet()), aAcheter, presents);
     }
 
     /** Recette + son score de correspondance (0-100). */

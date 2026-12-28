@@ -1,6 +1,7 @@
 
 package tn.esprit.refood.offers.service.impl;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,9 @@ import tn.esprit.refood.offers.exception.ResourceNotFoundException;
 import tn.esprit.refood.offers.repository.OffreRepository;
 import tn.esprit.refood.offers.service.OffreService;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -169,6 +173,10 @@ public class OffreServiceImpl implements OffreService {
         if (nouvelleOffre.getDateExpiration() != null) {
             offreExistante.setDateExpiration(nouvelleOffre.getDateExpiration());
         }
+        if (nouvelleOffre.getUrlImage() != null) {
+            offreExistante.setUrlImage(nouvelleOffre.getUrlImage());
+        }
+
         if (nouvelleOffre.getStatutOffre() != null) {
             offreExistante.setStatutOffre(nouvelleOffre.getStatutOffre());
         }
@@ -348,5 +356,32 @@ public class OffreServiceImpl implements OffreService {
         Offre offre = getOffreById(id);
 
         offreRepository.delete(offre);
+    }
+
+    /** Offres à sauver : disponibles, pas encore expirées, et proches de leur date limite. */
+    @Override
+    @Transactional(readOnly = true)
+    public List<Offre> getOffresASauver(int jours) {
+        if (jours < 1 || jours > 30) {
+            throw new BadRequestException("Le nombre de jours doit être compris entre 1 et 30");
+        }
+        Date maintenant = new Date();
+        Date limite = Date.from(Instant.now().plus(jours, ChronoUnit.DAYS));
+        return offreRepository
+                .findByStatutOffreAndDateExpirationBeforeOrderByDateExpirationAsc(StatutOffre.DISPONIBLE, limite)
+                .stream().filter(o -> o.getDateExpiration().after(maintenant)).toList();
+    }
+
+    /** Appelée chaque minute : une offre dont la date est passée n'est plus proposée. MS06 est prévenu par RabbitMQ. */
+    @Override
+    @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+    public int expirerOffres() {
+        List<Offre> perimees = offreRepository
+                .findByStatutOffreAndDateExpirationBeforeOrderByDateExpirationAsc(StatutOffre.DISPONIBLE, new Date());
+        perimees.forEach(o -> {
+            o.setStatutOffre(StatutOffre.EXPIREE);
+            offerEventPublisher.publishOfferStatusChanged(o, StatutOffre.DISPONIBLE);
+        });
+        return perimees.size();
     }
 }

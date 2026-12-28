@@ -11,6 +11,7 @@ import tn.esprit.refood.articles.entity.StatutArticle;
 import tn.esprit.refood.articles.service.ArticleService;
 import tn.esprit.refood.articles.service.CommentaireService;
 import tn.esprit.refood.articles.service.LikeService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,13 @@ public class ArticleController {
     public List<ArticleResponse> list(@RequestParam(required = false) StatutArticle statut,
                                       @RequestParam(required = false) Long categorieId) {
         return articleService.search(statut, categorieId);
+    }
+
+    /** Les articles les plus aimés : ?limite=3 */
+    @GetMapping("/populaires")
+    @Operation(summary = "Articles les plus aimés", description = "Articles publiés, du plus aimé au moins aimé")
+    public List<ArticleResponse> populaires(@RequestParam(defaultValue = "3") int limite) {
+        return articleService.populaires(limite);
     }
 
     @GetMapping("/{id}")

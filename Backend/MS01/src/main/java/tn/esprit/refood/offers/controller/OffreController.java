@@ -106,6 +106,15 @@ public class OffreController {
     }
 
     /**
+     * Offres à sauver vite : celles qui expirent dans les prochains jours (2 par défaut).
+     */
+    @GetMapping("/a-sauver")
+    @Operation(summary = "Offres à sauver vite", description = "Offres disponibles qui expirent bientôt, la plus urgente en premier")
+    public List<OffreResponseDTO> getOffresASauver(@RequestParam(defaultValue = "2") int jours) {
+        return offreService.getOffresASauver(jours).stream().map(offreMapper::toResponseDTO).toList();
+    }
+
+    /**
      * Mettre à jour une offre existante.
      */
     @PutMapping("/{id}")

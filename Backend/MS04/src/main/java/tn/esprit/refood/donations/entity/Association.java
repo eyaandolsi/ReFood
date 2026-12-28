@@ -24,6 +24,9 @@ public class Association {
     private boolean verifiee = false;
 
     private String proprietaireId;
+    /** Photo affichée sur le site (facultative). */
+    @Column(length = 500)
+    private String urlImage;
 
     public void verifier() {
         this.verifiee = true;

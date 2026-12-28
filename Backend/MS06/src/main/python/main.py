@@ -9,7 +9,7 @@ import pandas as pd
 
 app = FastAPI(title="ReFood ML Service", version="1.0.0")
 
-# Modèle ML simplifié pour MVP
+# Modèle de prédiction des surplus
 class SurplusModel:
     def __init__(self):
         self.model = LinearRegression()
@@ -35,12 +35,22 @@ class SurplusModel:
         self.model.fit(X_scaled, y)
         self.is_trained = True
 
+    def predire_tendance(self, historique: List[int]):
+        """Régression linéaire sur les quantités hebdomadaires : on prolonge la droite d'une semaine."""
+        semaines = np.arange(len(historique)).reshape(-1, 1)
+        quantites = np.array(historique)
+        modele = LinearRegression().fit(semaines, quantites)
+        prevu = modele.predict([[len(historique)]])[0]
+        # Plus les points sont proches de la droite ou de leur moyenne, plus on est confiant (entre 0,5 et 0,95)
+        ecart = np.abs(quantites - modele.predict(semaines)).mean() / max(quantites.mean(), 1)
+        confiance = min(0.95, max(0.5, 0.95 - ecart))
+        return max(0, round(float(prevu))), confiance
+
     def predict(self, merchant_id: int, historique_offres: int, quantite_moyenne: int) -> float:
         if not self.is_trained:
             self._train_mock_model()
 
-        merchant_hash = hash(str(merchant_id)) % 100
-        X = np.array([[merchant_hash, historique_offres, quantite_moyenne]])
+        X = np.array([[merchant_id, historique_offres, quantite_moyenne]])
         X_scaled = self.scaler.transform(X)
         prediction = self.model.predict(X_scaled)[0]
         return max(0, int(prediction))
@@ -53,6 +63,7 @@ class SurplusRequest(BaseModel):
     category: str
     historique_offres: int = 0
     quantite_moyenne: int = 5
+    historique: List[int] = []  # quantité proposée chaque semaine, de la plus ancienne à la plus récente
 
 class SurplusResponse(BaseModel):
     merchant_id: str
@@ -91,15 +102,13 @@ def predict_surplus(request: SurplusRequest):
     Utilise un modèle de régression linéaire (scikit-learn).
     """
     try:
-        predicted_qty = ml_model.predict(
-            int(hash(request.merchant_id)),
-            request.historique_offres,
-            request.quantite_moyenne
-        )
-
-        # Confidence basée sur le volume d'historique
-        confidence = min(0.95, 0.5 + (request.historique_offres * 0.02))
-
+        if len(request.historique) >= 4:
+            predicted_qty, confidence = ml_model.predire_tendance(request.historique)
+        else:
+            # Pas assez de recul : modèle entraîné sur des données d'exemple, confiance faible
+            commercant = sum(map(ord, request.merchant_id)) % 3 + 1
+            predicted_qty = ml_model.predict(commercant, request.historique_offres, request.quantite_moyenne)
+            confidence = 0.5
         return SurplusResponse(
             merchant_id=request.merchant_id,
             category=request.category,

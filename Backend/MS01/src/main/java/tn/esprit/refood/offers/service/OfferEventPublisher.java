@@ -36,6 +36,8 @@ public class OfferEventPublisher {
             payload.put("typeOffre", offre.getTypeOffre() != null ? offre.getTypeOffre().name() : null);
             payload.put("statutOffre", offre.getStatutOffre() != null ? offre.getStatutOffre().name() : null);
             payload.put("categorie", offre.getCategorie() != null ? offre.getCategorie().getId() : null);
+            payload.put("categorieNom", offre.getCategorie() != null ? offre.getCategorie().getNom() : null);
+            payload.put("commercantId", offre.getCommercantId());
             payload.put("datePublication", java.time.LocalDateTime.now().toString());
 
             rabbitTemplate.convertAndSend(EXCHANGE, ROUTING_KEY, payload);

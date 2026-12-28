@@ -98,6 +98,13 @@ public class Offre {
     @OneToMany(mappedBy = "offre", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Commande> commandes;
 
+    /** Photo affichée sur le site (facultative). */
+    @Column(name = "url_image", length = 500)
+    private String urlImage;
+
+    public String getUrlImage() { return urlImage; }
+    public void setUrlImage(String urlImage) { this.urlImage = urlImage; }
+
     @Column(name = "commercant_id")
     private String commercantId;
 

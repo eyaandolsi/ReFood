@@ -31,7 +31,7 @@ public class Article {
     @Column(nullable = false, length = 20)
     private StatutArticle statut = StatutArticle.BROUILLON;
 
-    /** Identifiant de l'auteur (sera remplacé par le "sub" du JWT Keycloak en séance 8). */
+    /** Identifiant de l'auteur (nom d'utilisateur Keycloak). */
     @Column(nullable = false, length = 100)
     private String auteurId;
 
@@ -46,7 +46,9 @@ public class Article {
 
     @PrePersist
     void onCreate() {
-        creeLe = LocalDateTime.now();
+        if (creeLe == null) {
+            creeLe = LocalDateTime.now();
+        }
         modifieLe = creeLe;
     }
 

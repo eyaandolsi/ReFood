@@ -3,6 +3,7 @@ package tn.esprit.refood.events.dto;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import tn.esprit.refood.events.domain.Evenement;
 import tn.esprit.refood.events.domain.TypeEvenement;
 
@@ -18,7 +19,8 @@ public record EvenementRequest(
         @NotNull(message = "La date de début est obligatoire") LocalDateTime dateDebut,
         @NotNull(message = "La date de fin est obligatoire") LocalDateTime dateFin,
         @Min(value = 1, message = "La capacité doit être supérieure à zéro") int capacite,
-        String organisateurId
+        String organisateurId,
+        @Size(max = 500, message = "L'adresse de l'image est trop longue") String urlImage
 ) {
     public Evenement toEntity() {
         Evenement e = new Evenement();
@@ -31,6 +33,7 @@ public record EvenementRequest(
         e.setDateFin(dateFin);
         e.setCapacite(capacite);
         e.setOrganisateurId(organisateurId);
+        e.setUrlImage(urlImage);
         return e;
     }
 }

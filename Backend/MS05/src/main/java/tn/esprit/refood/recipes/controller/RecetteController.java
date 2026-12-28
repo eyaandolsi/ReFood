@@ -1,6 +1,8 @@
 package tn.esprit.refood.recipes.controller;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import io.swagger.v3.oas.annotations.Operation;
+import tn.esprit.refood.recipes.dto.ListeCourses;
 import tn.esprit.refood.recipes.client.OffreInfo;
 import tn.esprit.refood.recipes.dto.SellRequest;
 import tn.esprit.refood.recipes.model.Difficulte;
@@ -45,6 +47,13 @@ public class RecetteController {
     public List<RecetteService.RecetteScore> recommander(@RequestParam String utilisateurId,
                                                          @RequestParam(defaultValue = "false") boolean antiGaspi) {
         return service.recommander(utilisateurId, antiGaspi);
+    }
+
+    /** GET /recettes/{id}/liste-courses?utilisateurId=u1 : ingrédients qui manquent dans le garde-manger. */
+    @GetMapping("/{id}/liste-courses")
+    @Operation(summary = "Liste de courses", description = "Ingrédients de la recette absents du garde-manger, et ceux déjà disponibles")
+    public ListeCourses listeCourses(@PathVariable Long id, @RequestParam String utilisateurId) {
+        return service.listeCourses(id, utilisateurId);
     }
 
     @PostMapping

@@ -32,7 +32,8 @@ public class SecurityConfig {
                         .pathMatchers("/eureka/**", "/actuator/health", "/actuator/prometheus").permitAll()
                         .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
                                 "/v3/api-docs/**", "/api-docs/**").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/recettes/recommandations").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/recettes/recommandations", "/api/recettes/*/liste-courses").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/associations/annuaire").permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/api/offres/**", "/api/articles/**", "/api/categories/**",
                                 "/api/events/**", "/api/recettes/**", "/api/ingredients/**").permitAll()
