@@ -1,5 +1,6 @@
 package tn.esprit.refood.donations.service;
 
+import feign.FeignException;
 import tn.esprit.refood.donations.client.OfferClient;
 import tn.esprit.refood.donations.client.OffreInfo;
 import tn.esprit.refood.donations.dto.*;
@@ -7,6 +8,7 @@ import tn.esprit.refood.donations.entity.*;
 import tn.esprit.refood.donations.exception.ConflictException;
 import tn.esprit.refood.donations.exception.ForbiddenException;
 import tn.esprit.refood.donations.exception.ResourceNotFoundException;
+import tn.esprit.refood.donations.exception.ServiceIndisponibleException;
 import tn.esprit.refood.donations.repository.DonRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -77,8 +79,8 @@ public class DonService {
         // Communication synchrone : réserver la quantité auprès de MS01
         try {
             offerClient.reserve(don.getOffreId(), don.getQuantite());
-        } catch (Exception e) {
-            throw new ConflictException("Impossible de réserver l'offre auprès du service MS01");
+        } catch (FeignException e) {
+            throw erreurOffre("réserver", don.getOffreId(), e);
         }
         eventPublisher.publishDonationStatusChanged(don, ancien);
         return DonResponse.from(don);
@@ -111,8 +113,8 @@ public class DonService {
         if (ancien == StatutDon.ACCEPTE || ancien == StatutDon.PLANIFIE) {
             try {
                 offerClient.release(don.getOffreId(), don.getQuantite());
-            } catch (Exception e) {
-                throw new ConflictException("Impossible de libérer l'offre auprès du service MS01");
+            } catch (FeignException e) {
+                throw erreurOffre("libérer", don.getOffreId(), e);
             }
         }
         eventPublisher.publishDonationStatusChanged(don, ancien);
@@ -154,13 +156,25 @@ public class DonService {
         OffreInfo offre;
         try {
             offre = offerClient.getOffre(offreId);
-        } catch (Exception e) {
-            throw new ConflictException("Impossible de consulter l'offre auprès du service MS01");
+        } catch (FeignException e) {
+            throw erreurOffre("consulter", offreId, e);
         }
         if (!"DISPONIBLE".equals(offre.statutOffre())
                 || offre.quantite() == null || offre.quantite() < quantite) {
             throw new ConflictException("L'offre n'est pas disponible en quantité suffisante");
         }
+    }
+
+    /** MS01 arrêté ou injoignable : 503 ; offre inexistante : 404 ; refus métier de MS01 : 409. */
+    private RuntimeException erreurOffre(String action, Long offreId, FeignException e) {
+        if (e.status() == 404) {
+            return new ResourceNotFoundException("Offre", offreId);
+        }
+        if (e.status() < 0 || e.status() == 503) {
+            return new ServiceIndisponibleException(
+                    "Le service des offres (MS01) est indisponible, réessayez plus tard", e);
+        }
+        return new ConflictException("Impossible de " + action + " l'offre auprès du service MS01");
     }
 
     private void tracer(Don don, StatutDon ancien) {
