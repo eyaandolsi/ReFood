@@ -33,6 +33,7 @@ public class CategorieController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CategorieResponse> create(@Valid @RequestBody CategorieRequest request) {
         CategorieResponse created = categorieService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
