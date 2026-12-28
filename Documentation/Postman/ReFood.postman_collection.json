@@ -5672,6 +5672,677 @@
           ]
         }
       ]
+    },
+    {
+      "name": "10. Valeurs ajoutées (une par microservice)",
+      "item": [
+        {
+          "name": "MS01 créer une offre qui expire demain",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/offres",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\":\"Test à sauver {{suffixe}}\",\"description\":\"Expire demain\",\"quantite\":5,\"dateExpiration\":\"{{demain}}\",\"typeOffre\":\"OFFRE_GRATUITE\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"demain\", new Date(Date.now() + 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"offreVite\", pm.response.json().id);",
+                  "pm.test(\"Marquée à sauver vite\", () => { const d = pm.response.json(); pm.expect(d.aSauverVite).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS01 offres à sauver",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/offres/a-sauver?jours=2",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Contient l'offre créée\", () => { const d = pm.response.json(); pm.expect(d.map(o => o.id)).to.include(Number(pm.collectionVariables.get(\"offreVite\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS01 nombre de jours invalide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/offres/a-sauver?jours=0",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS01 supprimer l'offre de test",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/offres/{{offreVite}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS02 articles les plus aimés",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/articles/populaires?limite=3",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Triés par nombre de j'aime, avec temps de lecture\", () => { const d = pm.response.json(); pm.expect(d.length).to.be.at.most(3); d.forEach((a, i) => { pm.expect(a.tempsLecture).to.be.at.least(1); if (i) pm.expect(d[i - 1].nbLikes).to.be.at.least(a.nbLikes); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 créer un événement d'une seule place",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/events",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Test liste d'attente\",\n  \"type\": \"ATELIER\",\n  \"lieu\": \"Tunis\",\n  \"dateDebut\": \"2027-06-15T09:00:00\",\n  \"dateFin\": \"2027-06-15T12:00:00\",\n  \"capacite\": 1,\n  \"organisateurId\": \"adminrefood\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"evtAttente\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 publier l'événement",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/events/{{evtAttente}}/publish",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 premier inscrit : il a la place",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/events/{{evtAttente}}/registrations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participantId\": \"commercant1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test(\"INSCRIT\", () => { const d = pm.response.json(); pm.expect(d.statut).to.eql(\"INSCRIT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 deuxième inscrit : en attente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/events/{{evtAttente}}/registrations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participantId\": \"citoyen1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test(\"EN_ATTENTE\", () => { const d = pm.response.json(); pm.expect(d.statut).to.eql(\"EN_ATTENTE\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 liste d'attente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/events/{{evtAttente}}/liste-attente",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Une seule personne, citoyen1\", () => { const d = pm.response.json(); pm.expect(d.map(i => i.participantId)).to.eql([\"citoyen1\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 le premier se désinscrit",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/events/{{evtAttente}}/registrations/me?participantId=commercant1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 citoyen1 a reçu la place automatiquement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/events/{{evtAttente}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Inscrit, événement complet\", () => { const d = pm.response.json(); pm.expect(d.inscriptions.find(i => i.participantId === \"citoyen1\").statut).to.eql(\"INSCRIT\"); pm.expect(d.statut).to.eql(\"COMPLET\"); pm.expect(d.enAttente).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS03 supprimer l'événement de test",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/events/{{evtAttente}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS04 annuaire public",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/associations/annuaire",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Associations vérifiées, sans téléphone\", () => { const d = pm.response.json(); pm.expect(d.length).to.be.above(0); d.forEach(a => { pm.expect(a.verifiee).to.be.true; pm.expect(a).to.not.have.property(\"telephone\"); }); });",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"assocImpact\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS04 bilan d'impact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/associations/{{assocImpact}}/impact",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_association}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"CO2 = quantité x 2,5, méthode expliquée\", () => { const d = pm.response.json(); pm.expect(d.co2EviteKg).to.eql(d.quantiteSauvee * 2.5); pm.expect(d.methode).to.include(\"Estimation\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS04 bilan sans jeton",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/associations/{{assocImpact}}/impact",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS05 choisir une recette",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/recettes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"recetteCourses\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS05 liste de courses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/recettes/{{recetteCourses}}/liste-courses?utilisateurId=citoyen1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Ingrédients manquants et disponibles\", () => { const d = pm.response.json(); pm.expect(d.aAcheter).to.be.an(\"array\"); pm.expect(d.dejaDisponibles).to.be.an(\"array\"); pm.expect(d.pourcentageDisponible).to.be.within(0, 100); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS05 liste de courses sans jeton",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/recettes/{{recetteCourses}}/liste-courses?utilisateurId=citoyen1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS06 prédiction expliquée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/predictions/surplus?merchantId=commercant1&category=Boulangerie",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Explication présente\", () => { const d = pm.response.json(); pm.expect(d.explication).to.be.a(\"string\").and.not.empty; pm.expect(d).to.have.property(\"alerte\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS06 alertes de surplus élevé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/predictions/surplus/alertes?merchantId=commercant1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Uniquement des alertes\", () => { const d = pm.response.json(); d.forEach(p => pm.expect(p.alerte).to.be.true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS06 historique hebdomadaire",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/predictions/historique?merchantId=commercant1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_commercant}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"Semaines, catégories, quantités\", () => { const d = pm.response.json(); pm.expect(d.length).to.be.above(0); pm.expect(d[0]).to.have.all.keys(\"semaine\", \"categorie\", \"quantite\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MS06 alertes refusées au citoyen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/predictions/surplus/alertes?merchantId=commercant1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_citoyen}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -5712,6 +6383,26 @@
     },
     {
       "key": "suffixe",
+      "value": ""
+    },
+    {
+      "key": "offreVite",
+      "value": ""
+    },
+    {
+      "key": "demain",
+      "value": ""
+    },
+    {
+      "key": "evtAttente",
+      "value": ""
+    },
+    {
+      "key": "assocImpact",
+      "value": ""
+    },
+    {
+      "key": "recetteCourses",
       "value": ""
     }
   ]

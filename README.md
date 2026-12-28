@@ -74,9 +74,28 @@ Mot de passe commun : `refood123` (valeurs de test, réservées au développemen
 - **Asynchrone (RabbitMQ)** : MS01 à MS05 publient leurs événements dans 10 files ; MS06 les consomme et alimente son historique MongoDB.
 - **Panne d'un service** : délai de connexion de 2 s, puis **503** avec un message clair (MS03, MS04, MS05, Gateway). MS06 se replie sur ses données locales.
 
+### Valeur ajoutée de chaque microservice
+
+| Service | Route | Règle |
+|---|---|---|
+| MS01 | `GET /offres/a-sauver?jours=2` | Offres disponibles qui expirent bientôt. Une tâche planifiée passe chaque minute les offres dépassées à `EXPIREE` |
+| MS02 | `GET /articles/populaires?limite=3` | Articles publiés les plus aimés, et temps de lecture calculé à 200 mots par minute |
+| MS03 | `GET /events/{id}/liste-attente` | Événement complet : inscription `EN_ATTENTE`. Au premier désistement, le premier de la liste passe `INSCRIT` |
+| MS04 | `GET /associations/{id}/impact`, `GET /associations/annuaire` (public) | Dons reçus, quantité sauvée et CO2 évité (estimation : 2,5 kg par kg, d'après FAO, *Food Wastage Footprint*, 2013) |
+| MS05 | `GET /recettes/{id}/liste-courses?utilisateurId=…` | Ingrédients absents du garde-manger, et produits à finir vite |
+| MS06 | `GET /predictions/surplus/alertes?merchantId=…`, `GET /predictions/historique?merchantId=…` | Régression linéaire sur 8 semaines, explication en une phrase, alerte si le surplus prévu est élevé |
+
+### Données de démonstration
+
+Au premier démarrage, chaque microservice ajoute ses données (`config/DataInitializer.java`) si elles n'existent pas encore : relancer ne crée pas de doublon. Tout est fictif. L'historique de MS06 porte la marque `demo: true`. Les photos sont libres de droits : voir [`CREDITS.md`](Frontend/public/images/CREDITS.md).
+
 ### Sécurité
 
 Keycloak (realm `refood`, client public `refood-frontend`, PKCE) délivre un JWT. La Gateway vérifie le jeton, puis chaque microservice le revérifie et applique les rôles avec `@PreAuthorize`. Sans jeton : **401**. Mauvais rôle : **403**. Les consultations d'offres, d'articles, d'événements et de recettes sont publiques.
+
+**Inscription** : bouton « S'inscrire » du site. Le compte est créé dans Keycloak avec le rôle `CITOYEN` (rôle par défaut du realm). Seul l'admin donne `COMMERCANT` ou `ASSOCIATION` (Users > Role mapping).
+
+**Fermeture de session** ([`auth.js`](Frontend/src/auth.js)) : toutes les 10 secondes, le site demande un nouveau jeton et compare la date du mot de passe avec celle de la connexion. Il se déconnecte si l'admin ferme la session, désactive le compte, ou si le mot de passe a changé. Le jeton d'accès dure 5 minutes : un jeton volé devient vite inutilisable.
 
 Le realm est importé automatiquement au premier démarrage, puis conservé dans le volume `keycloak_data`, depuis [`Documentation/Keycloak/realm-refood.json`](Documentation/Keycloak/realm-refood.json).
 
@@ -89,7 +108,7 @@ Le realm est importé automatiquement au premier démarrage, puis conservé dans
 
 ## Tests
 
-- **Postman** : importer [`ReFood.postman_collection.json`](Documentation/Postman/ReFood.postman_collection.json) et lancer toute la collection (165 requêtes, 4 rôles, cas d'erreur compris).
+- **Postman** : importer [`ReFood.postman_collection.json`](Documentation/Postman/ReFood.postman_collection.json) et lancer toute la collection (188 requêtes, 4 rôles, cas d'erreur et valeurs ajoutées compris).
 - **Automatique** : `./tester.sh`.
 - **CI** : GitHub Actions compile le backend et le front-end puis construit les images à chaque push ([`ci.yml`](.github/workflows/ci.yml)).
 

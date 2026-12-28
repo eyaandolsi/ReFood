@@ -20,6 +20,12 @@ reglages() {
   for u in adminrefood commercant1 association1 citoyen1; do
     kc add-roles -r refood --uusername $u --cclientid account --rolename manage-account --rolename view-profile
   done
+  # Citoyens fictifs cités dans les données de démonstration (sans mot de passe : ils ne peuvent pas se connecter)
+  for u in salma.b youssef.k ines.m karim.z nour.h mehdi.s; do
+    prenom=${u%.*}; nom=${u#*.}
+    kc create users -r refood -s username=$u -s email=$u@refood.test -s emailVerified=true -s enabled=true \
+      -s firstName=${prenom^} -s lastName=${nom^^}. >/dev/null 2>&1   # échoue sans gravité si le compte existe déjà
+  done
   return 0
 }
 

@@ -2841,6 +2841,72 @@
           "manage-account"
         ]
       }
+    },
+    {
+      "username": "salma.b",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "salma.b@refood.test",
+      "firstName": "Salma",
+      "lastName": "B.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
+    },
+    {
+      "username": "youssef.k",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "youssef.k@refood.test",
+      "firstName": "Youssef",
+      "lastName": "K.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
+    },
+    {
+      "username": "ines.m",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "ines.m@refood.test",
+      "firstName": "Ines",
+      "lastName": "M.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
+    },
+    {
+      "username": "karim.z",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "karim.z@refood.test",
+      "firstName": "Karim",
+      "lastName": "Z.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
+    },
+    {
+      "username": "nour.h",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "nour.h@refood.test",
+      "firstName": "Nour",
+      "lastName": "H.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
+    },
+    {
+      "username": "mehdi.s",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "mehdi.s@refood.test",
+      "firstName": "Mehdi",
+      "lastName": "S.",
+      "realmRoles": [
+        "default-roles-refood"
+      ]
     }
   ],
   "supportedLocales": [
